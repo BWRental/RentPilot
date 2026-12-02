@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1943,7 +1942,7 @@ async function plSync(manual){if(!window.CLOUD||!SESS)return null;let r,j={};
  if(!j||j.ok!==true||!Array.isArray(j.created)){PL.msg='La fonction rentplanner-sync répond, mais pas avec le code RentPilot (réponse reçue : '+JSON.stringify(j).slice(0,120)+'). Dans Supabase > Edge Functions > rentplanner-sync > Code, remplace tout le code par celui de la notice (étape 2), puis Deploy.';if(manual){toast('rentplanner-sync ne contient pas le bon code : détail dans la fiche.');plRefreshP()}return null}
  PL.msg='';
  PL.busy=true;try{await plLoad()}finally{PL.busy=false}plApply();
- if(manual){const c=(j.created||[]).length,d=(j.dates||[]).length;toast(`RentPlanner synchronisé${c?` · ${c} loc${c>1?'s':''} créée${c>1?'s':''}`:''}${d?` · dates mises à jour sur ${d} loc${d>1?'s':''}`:''}${!c&&!d?' · rien de nouveau':''}.`)}
+ if(manual){const c=(j.created||[]).length,d=(j.dates||[]).length,n=(j.renamed||[]).length;toast(`RentPlanner synchronisé${c?` · ${c} loc${c>1?'s':''} créée${c>1?'s':''}`:''}${n?` · n° attribué : ${j.renamed.join(', ')}`:''}${d?` · dates mises à jour sur ${d} loc${d>1?'s':''}`:''}${!c&&!d&&!n?' · rien de nouveau':''}.`)}
  if(typeof sbPoll==='function')setTimeout(sbPoll,400);return j}
 async function plBoot(){clearInterval(plPT);if(!window.CLOUD)return;plPT=setInterval(plPoll,15000);
  const old=!PL.st||!PL.st.last_sync||Date.now()-Date.parse(PL.st.last_sync)>15*60e3;if(PL.err!=='absent'&&old&&CAN())plSync(false)}
@@ -2504,7 +2503,7 @@ function ecCardH(a){try{if(!(a.cdes||[]).length)return'';const L=echL(a).L;if(!L
 function ecWho(){try{return window.CLOUD&&ME?(ME.full_name||ME.name||ME.email||''):(CFG.me||'')}catch(e){return''}}
 function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{const s=a.lig[x.k]=a.lig[x.k]||{};if(s.e==null)s.e=x.en;if(s.f==null)s.f=x.f})}
 /* une coche retirée garde sa date d'origine (eAt0) : en recochant, on peut la reprendre au lieu d'enregistrer aujourd'hui */
-const RP_VER='01/12/2026 15h00';
+const RP_VER='02/12/2026 10h00';
 const ecNowMo=()=>ecMo(new Date().toISOString());
 function ecTick(k,kind,on,a0,opt){const a=a0||cur;ecMat(a);const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const s=a.lig[k],now=new Date().toISOString(),who=ecWho();
  let keep=opt&&opt.keep;if(on&&!s.e&&s.eAt0&&opt==null&&ecMo(s.eAt0)===ecMo(now))keep=true;const k0=keep&&s.eAt0?s.eAt0:'';
@@ -3455,7 +3454,7 @@ $('#da').addEventListener('click',e=>{const b=e.target.closest('[data-aurs]');if
  save();toast(`Documents de ${a.loc||'la location'} restaurés (version ${b.dataset.v==='old'?'d’avant':'d’après'} ${w}).`);try{if(cur!==a){if(!$('#dr').hidden)closeD();openD(a.id)}else refreshD()}catch(err){console.error(err)}},true);
 
 /* --- deux fiches avec le même n° de loc : on le signale dans la fiche (sinon on peut travailler sur l'une et rouvrir l'autre) --- */
-{const o=openD;openD=function(){const r=o.apply(this,arguments);try{const a=cur;if(a&&a.loc){const nl=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,''),D=rows.filter(x=>x!==a&&x.loc&&nl(x.loc)===nl(a.loc));
+{const o=openD;openD=function(){const r=o.apply(this,arguments);try{const a=cur;if(a&&a.loc&&!/X{4,}/i.test(a.loc)){const nl=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,''),D=rows.filter(x=>x!==a&&x.loc&&nl(x.loc)===nl(a.loc));
  if(D.length){const fh=$('#da .fh');if(fh&&!$('#dupw')){const w=document.createElement('div');w.id='dupw';w.className='rpban';w.style.margin='8px 0';w.innerHTML=`<span>⚠ <b>${D.length+1} fiches portent le n° ${esc(a.loc)}</b> : tu travailles peut-être sur la mauvaise. ${D.map(x=>`<button class="btn sm" data-gzo="${esc(x.id)}">Ouvrir l’autre (${esc(x.client||'')}${x._upd?' · '+esc(String(x._upd).slice(0,10)):''})</button>`).join(' ')}</span>`;fh.after(w)}}}}catch(e){console.error(e)}return r}}
 
 /* historique : quand plusieurs fiches ont le même n° de loc, on indique de quelle fiche il s'agit */
@@ -4326,5 +4325,3 @@ svInfo();
 render();
 sbBoot();
 </script></body></html>
-
-</body></html>
