@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2503,7 +2504,7 @@ function ecCardH(a){try{if(!(a.cdes||[]).length)return'';const L=echL(a).L;if(!L
 function ecWho(){try{return window.CLOUD&&ME?(ME.full_name||ME.name||ME.email||''):(CFG.me||'')}catch(e){return''}}
 function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{const s=a.lig[x.k]=a.lig[x.k]||{};if(s.e==null)s.e=x.en;if(s.f==null)s.f=x.f})}
 /* une coche retirée garde sa date d'origine (eAt0) : en recochant, on peut la reprendre au lieu d'enregistrer aujourd'hui */
-const RP_VER='02/12/2026 10h00';
+const RP_VER='02/12/2026 16h00';
 const ecNowMo=()=>ecMo(new Date().toISOString());
 function ecTick(k,kind,on,a0,opt){const a=a0||cur;ecMat(a);const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const s=a.lig[k],now=new Date().toISOString(),who=ecWho();
  let keep=opt&&opt.keep;if(on&&!s.e&&s.eAt0&&opt==null&&ecMo(s.eAt0)===ecMo(now))keep=true;const k0=keep&&s.eAt0?s.eAt0:'';
@@ -3747,7 +3748,7 @@ function onUp(e){if(!on)return;if(blockClick){clearTimeout(bct);bct=setTimeout((
 let blockClick=false,bct=0;function block(e){e.preventDefault();e.stopPropagation();blockClick=true;clearTimeout(bct)}
 function onClickCap(e){if(blockClick){e.preventDefault();e.stopPropagation();blockClick=false}}
 let keys='';function onKey(e){if(!on||GM)return;unlock();const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;if(e.key.length!==1)return;keys=(keys+e.key.toLowerCase()).slice(-8);
- if(keys.endsWith('noel')){keys='';sleigh()}else if(keys.endsWith('neige')){keys='';blizzard=12;sayAt(W/2,90,'❄ Tempête de neige ! ❄')}else if(keys.endsWith('bison')){keys='';stampede();sfx('grelot')}else if(keys.endsWith('mariah')){keys='';mariah()}else if(keys.endsWith('jeu')){keys='';gameOpen()}}
+ if(keys.endsWith('noel')){keys='';sleigh()}else if(keys.endsWith('neige')){keys='';blizzard=12;sayAt(W/2,90,'❄ Tempête de neige ! ❄')}else if(keys.endsWith('bison')){keys='';stampede();sfx('grelot')}else if(keys.endsWith('mariah')){keys='';mariah()}else if(keys.endsWith('space')){keys='';gameOpen()}}
 function onChange(e){if(!on)return;const t=e.target;if(t&&t.matches&&t.matches('[data-le],[data-lf]')&&t.checked){const r=t.getBoundingClientRect();stars(r.left+r.width/2,r.top,18);sayAt(r.left+r.width/2,r.top-34,pick(TICK));sfx('tick')}}
 function onClickFun(e){if(!on)return;const t=e.target.closest&&e.target.closest('[data-fme],#fm-close');if(!t)return;const r=t.getBoundingClientRect();
  if(t.id==='fm-close'){for(let i=0;i<6;i++)setTimeout(()=>stars(rnd(W*.2,W*.8),rnd(H*.2,H*.5),30),i*250);setTimeout(()=>openCard('Mois clos !','Le Père Noël est fier de vous : toutes les lignes sont traitées. Chocolat chaud pour tout le monde.'),900)}
@@ -3759,7 +3760,6 @@ function buildTools(){tools=el('div',{id:'xm-tools'},D.body);panel=el('div',{id:
  const j=daysToXmas();panel.innerHTML=`<h4>⛄ Atelier neige <small>${j===0?'Joyeux Noël !':j===1?'Noël demain !':'J-'+j+' avant Noël'}</small></h4>
  <div class="xm-seg" role="group" aria-label="Outil"><button type="button" data-xm="pelle" aria-pressed="true"><span>🪣</span>Pelle</button><button type="button" data-xm="boule" aria-pressed="false"><span>⚪</span>Boule</button><button type="button" data-xm="bonhomme" aria-pressed="false"><span>⛄</span>Bonhomme</button></div>
  <div class="xm-stock" title="Neige ramassée à la pelle">❄ Stock <i><b id="xm-sb" style="width:0%"></b></i><span id="xm-sv">0 kg</span></div>
- <button type="button" id="xm-gameb" class="xm-big">👾 Jouer à Vapeur Invaders</button>
  <p class="xm-hint" id="xm-hint">Pelle : glisse la souris dans la neige en bas de l’écran pour la ramasser.</p>
  <div class="xm-row"><button type="button" id="xm-sonb">🔔 Son : oui</button><button type="button" id="xm-snowb">❄ Neige : oui</button><button type="button" id="xm-off">Désactiver</button></div>`;
  fab=el('button',{id:'xm-fab',type:'button',textContent:'⛄',title:'Atelier neige'},tools);fab.setAttribute('aria-expanded','false');fab.setAttribute('aria-controls','xm-panel');
@@ -3768,7 +3768,6 @@ function buildTools(){tools=el('div',{id:'xm-tools'},D.body);panel=el('div',{id:
    hint({pelle:'Pelle : glisse la souris dans la neige en bas de l’écran pour la ramasser.',boule:'Boule : reste appuyé dans la neige pour rouler une boule. Lâche-la sur une plus grosse pour empiler, ou lance-la d’un geste vif !',bonhomme:'Bonhomme : clique dans la neige pour poser un bonhomme tout fait (25 kg de neige).'}[mode])}
   if(b.id==='xm-snowb'){const s=ls('rp-xmas-snow')==='off';ls('rp-xmas-snow',s?'on':'off');b.textContent='❄ Neige : '+(s?'oui':'non')}
   if(b.id==='xm-sonb'){const s=!sonOn();ls('rp-xmas-son',s?'on':'off');b.textContent='🔔 Son : '+(s?'oui':'non');if(s){unlock();setTimeout(()=>sfx('grelot'),80)}}
-  if(b.id==='xm-gameb'){panel.hidden=true;fab.setAttribute('aria-expanded','false');gameOpen()}
   if(b.id==='xm-off')setOn(false)});
  if(ls('rp-xmas-snow')==='off')panel.querySelector('#xm-snowb').textContent='❄ Neige : non';if(!sonOn())panel.querySelector('#xm-sonb').textContent='🔔 Son : non'}
 function hint(t){const h=D.getElementById('xm-hint');if(h)h.textContent=t;if(panel&&panel.hidden){panel.hidden=false;fab.setAttribute('aria-expanded','true')}}
@@ -4325,3 +4324,5 @@ svInfo();
 render();
 sbBoot();
 </script></body></html>
+
+</body></html>
