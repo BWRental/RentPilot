@@ -641,16 +641,16 @@ function flags(a){const f=[],P=(l,t,k)=>f.push([l,t,k]),en=a.statut==='Location 
  const ot=(a.tasks||[]).filter(x=>!x.done);if(ot.length){const od=ot.filter(x=>D(x.due)&&dd(D(x.due))<0).length,td=ot.filter(x=>D(x.due)&&dd(D(x.due))===0).length,s=n=>n>1?'s':'';
   if(od)P('r',`${od} tâche${s(od)} en retard`,'tkl');else if(td)P('a',`${td} tâche${s(td)} aujourd’hui`,'tkl');P('b',`${ot.length} tâche${s(ot.length)}`,'tk')}
  return f}
-const QF={enc:a=>a.statut==='Location en cours',att:a=>a.statut==='Attente livraison'};
+const QF={enc:a=>a.statut==='Location en cours',att:a=>a.statut==='Attente livraison',act:a=>a.statut==='Location en cours'||a.statut==='Attente livraison'};
 const opn=a=>(a.tasks||[]).filter(x=>!x.done),kn=k=>k==='tk'?vr().reduce((s,a)=>s+opn(a).length,0):k==='tkl'?vr().reduce((s,a)=>s+opn(a).filter(x=>D(x.due)&&dd(D(x.due))<=0).length,0):vr().filter(a=>hit(a,k)).length;
-const KP=[['tkl','Tâches en retard / du jour','r'],['tk','Tâches ouvertes','b'],['enc','En cours','ok'],['att','Attente livraison','b'],['liv','Livraisons ≤ 14 j','b'],['ret','Retours ≤ 14 j','b'],['po','Commandes à prolonger','a'],['late','Retards fac./enreg.','r'],['fac','À facturer / attente paiement','a'],['rf','Retours à facturer','a'],['cl','Clôtures à traiter','r'],['clos','Terminées à clôturer','b'],['miss','Infos manquantes','g']];
+const KP=[['tkl','Tâches en retard / du jour','r'],['tk','Tâches ouvertes','b'],['act','En cours + attente livraison','ok'],['enc','En cours','ok'],['att','Attente livraison','b'],['liv','Livraisons ≤ 14 j','b'],['ret','Retours ≤ 14 j','b'],['po','Commandes à prolonger','a'],['late','Retards fac./enreg.','r'],['fac','À facturer / attente paiement','a'],['rf','Retours à facturer','a'],['cl','Clôtures à traiter','r'],['clos','Terminées à clôturer','b'],['miss','Infos manquantes','g']];
 let F={q:'',statut:'',centre:'',contact:'',statutFac:'',grutage:'',cms:'',install:'',quick:''},view='c',cache=new Map;
 const hit=(a,k)=>QF[k]?QF[k](a):cache.get(a.id).some(x=>x[2]===k);
 function fill(id,vals){const el=$('#f-'+id),cur=F[id];el.innerHTML=`<option value="">${el.dataset.l}</option>`+[...new Set(vals.filter(Boolean))].sort().map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}
 function srt(a,b){const k=$('#so').value,e=(x,y)=>x===y?0:!x?1:!y?-1:x<y?-1:1,sc=r=>cache.get(r.id).reduce((s,x)=>s+({r:100,a:10,b:1,g:0}[x[0]]),0);
  if(k==='urg')return sc(b)-sc(a)||b.loc.localeCompare(a.loc);if(k==='liv')return e(a.livDate,b.livDate);if(k==='cmde')return e(D(a.finCmde)?a.finCmde:'',D(b.finCmde)?b.finCmde:'');
  if(k==='client')return a.client.localeCompare(b.client);if(k==='loyer')return(b.loyer||0)-(a.loyer||0);return b.loc.localeCompare(a.loc)}
-function match(a){if(window.CLOUD&&CAF&&!caOK(a))return false;if(F.quick&&!hit(a,F.quick))return false;for(const k of['statut','centre','contact','statutFac','grutage','cms','install'])if(F[k]&&a[k]!==F[k])return false;
+function match(a){if(window.CLOUD&&CAF&&!caOK(a))return false;if(F.quick&&!hit(a,F.quick))return false;if(F.statut==='__act'&&!QF.act(a))return false;for(const k of['statut','centre','contact','statutFac','grutage','cms','install'])if(F[k]&&F[k]!=='__act'&&a[k]!==F[k])return false;
  return!F.q||F.q.split(/\s+/).every(w=>norm(JSON.stringify(Object.values(a).filter(v=>typeof v!=='object'))+a.com.map(c=>c.t).join(' ')+' '+(a.tasks||[]).map(x=>x.t).join(' ')).includes(w))}
 const mn=(a,k)=>a[k+'M']||((a[k]&&!D(a[k])&&a[k]!=='OPEN')?a[k]:''),ff=(a,k)=>{const m=mn(a,k),dt=(a[k]&&(D(a[k])||a[k]==='OPEN'))?fr(a[k]):'';return m?(dt?m+' · '+dt:m):fr(a[k])},ftxt=(a,k)=>a[k]==='OPEN'?'Sans échéance':(a[k]&&!D(a[k])?a[k]:(a[k+'M']||''));
 function setF(a,k,kind,raw){const c0=a[k];if(c0&&!D(c0)&&c0!=='OPEN'){a[k+'M']=c0;a[k]=''}
@@ -673,7 +673,7 @@ const COLS=[['N° loc',a=>a.loc],['Client',a=>a.client],['Client final',a=>a.cli
 function render(){fillCA();rows.forEach(a=>{if(a.statutFac==='Attente rég.')a.statutFac='Attente paiement factures'});cache=new Map(rows.map(a=>[a.id,flags(a)]));
  $('#kp').innerHTML=KP.map(([k,l,c])=>`<button class="k ${c} ${F.quick===k?'on':''}" data-k="${k}"><b>${kn(k)}</b><span>${l}</span></button>`).join('');
  const en=vr().filter(QF.enc),tm=vr().filter(a=>a.statut==='Location terminée').length;$('#sub').innerHTML=`<span class="hst"><b>${en.length}</b><i>locs en cours</i></span><span class="hst"><b>${tm}</b><i>terminée${tm>1?'s':''} à clôturer</i></span><span class="hst"><b>${en.reduce((s,a)=>s+(a.loyer||0),0).toLocaleString('fr-FR')} €</b><i>loyers des locs en cours</i></span>`;
- fill('statut',rows.map(a=>a.statut));fill('centre',rows.map(a=>a.centre));fill('contact',rows.map(a=>a.contact));fill('statutFac',rows.map(a=>a.statutFac));
+ fill('statut',rows.map(a=>a.statut));{const el=$('#f-statut');if(el&&el.options[0])el.options[0].insertAdjacentHTML('afterend',`<option value="__act" ${F.statut==='__act'?'selected':''}>▶ En cours + attente livraison</option>`)}fill('centre',rows.map(a=>a.centre));fill('contact',rows.map(a=>a.contact));fill('statutFac',rows.map(a=>a.statutFac));
  $('#dl-loc').innerHTML=rows.map(a=>`<option value="${esc(a.loc+' · '+a.client)}">`).join('');$('#dl-centre').innerHTML=[...new Set(rows.map(a=>a.centre).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');$('#dl-contact').innerHTML=[...new Set(rows.map(a=>a.contact).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
  const L=rows.filter(match).sort(srt);bulkUI(L.length);$('#cnt').textContent=`${L.length} affaire${L.length>1?'s':''} affichée${L.length>1?'s':''} sur ${rows.length}`;
  $('#out').innerHTML=view==='k'?tasksV(L):!L.length?(rows.length?'<p class="empty">Aucune affaire ne correspond. Efface un filtre ou modifie la recherche.</p>':'<p class="empty"><b>Bienvenue !</b> Aucune affaire pour l’instant.<br>Clique sur « + Nouvelle affaire », ou remplis le modèle Excel puis charge-le avec « Recharger un fichier ».</p>'):view==='c'?`<div class="grid">${L.map(card).join('')}</div>`:
@@ -2522,7 +2522,7 @@ function ecCardH(a){try{if(!(a.cdes||[]).length)return'';const L=echL(a).L;if(!L
 function ecWho(){try{return window.CLOUD&&ME?(ME.full_name||ME.name||ME.email||''):(CFG.me||'')}catch(e){return''}}
 function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{const s=a.lig[x.k]=a.lig[x.k]||{};if(s.e==null)s.e=x.en;if(s.f==null)s.f=x.f})}
 /* une coche retirée garde sa date d'origine (eAt0) : en recochant, on peut la reprendre au lieu d'enregistrer aujourd'hui */
-const RP_VER='09/12/2026 10h00';
+const RP_VER='09/12/2026 11h00';
 const ecNowMo=()=>ecMo(new Date().toISOString());
 function ecTick(k,kind,on,a0,opt){const a=a0||cur;ecMat(a);const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const s=a.lig[k],now=new Date().toISOString(),who=ecWho();
  let keep=opt&&opt.keep;if(on&&!s.e&&s.eAt0&&opt==null&&ecMo(s.eAt0)===ecMo(now))keep=true;const k0=keep&&s.eAt0?s.eAt0:'';
@@ -3459,18 +3459,30 @@ const sgJ=v=>v===undefined?undefined:jj(v),sgObj=v=>v&&typeof v==='object'&&!Arr
 /* remplacement sur place : l'éditeur d'implantation garde la même référence d'objet */
 function sgSet(a,k,v){if(v===undefined){delete a[k];return}if(sgObj(a[k])&&sgObj(v)){const o=a[k];for(const j of Object.keys(o))if(!(j in v))delete o[j];Object.assign(o,v)}else a[k]=v}
 function sgKeep(a,k,v){try{const L=JSON.parse(localStorage.getItem('rp-conflits')||'[]');L.unshift({at:new Date().toISOString(),loc:a.loc||'',sid:a.sid,k,v});localStorage.setItem('rp-conflits',JSON.stringify(L.slice(0,8)))}catch(e){}}
-async function syncGuard(a,s,p,d){let r;try{r=await sbf(`/rest/v1/affaires?id=eq.${a.sid}&select=data`)}catch(e){return}if(!r||!r[0])return;const sv=r[0].data||{},lost=[];
+/* fusion à 3 voies récursive (09/12/2026) : base = dernière version lue, M = la mienne, T = celle du serveur.
+   Avant, la fusion s'arrêtait au 1er niveau (« Documents › g » = toute l'implantation) : la moindre retouche automatique faite ailleurs
+   (autre onglet, collègue qui a juste ouvert la fiche, mise à jour RentPlanner) passait pour un conflit dès qu'on modifiait la nomenclature.
+   Maintenant on descend jusqu'aux valeurs (et les listes d'objets avec id sont fusionnées élément par élément) :
+   seul un vrai conflit, la même valeur changée des deux côtés, est signalé. */
+const sgK=v=>v===undefined?'∅':jj(v),sgArr=v=>Array.isArray(v)&&v.every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&x.id!=null);
+function sgM3(B,M,T,path,cf){const b=sgK(B),m=sgK(M),t=sgK(T);if(m===b||m===t)return T;if(t===b)return M;
+ if(sgObj(B)&&sgObj(M)&&sgObj(T)){const o={};for(const k of new Set([...Object.keys(T),...Object.keys(M),...Object.keys(B)])){const r=sgM3(B[k],M[k],T[k],path.concat(k),cf);if(r!==undefined)o[k]=r}return o}
+ if(sgArr(B)&&sgArr(M)&&sgArr(T)){const ix=A=>new Map(A.map(x=>[String(x.id),x])),Bi=ix(B),Mi=ix(M),Ti=ix(T),ids=[...T.map(x=>String(x.id))];M.forEach(x=>{const k=String(x.id);if(!Ti.has(k)&&!Bi.has(k))ids.push(k)});
+  [...Mi.keys()].forEach(k=>{if(!ids.includes(k))ids.push(k)});const out=[];for(const k of ids){const r=sgM3(Bi.get(k),Mi.get(k),Ti.get(k),path.concat('#'+k),cf);if(r!==undefined)out.push(r)}return out}
+ cf.push(path.join(' › '));return T}
+async function syncGuard(a,s,p,d){let r;try{r=await sbf(`/rest/v1/affaires?id=eq.${a.sid}&select=data,updated_by,updated_at`)}catch(e){return}if(!r||!r[0])return;const sv=r[0].data||{},lost=[];
  for(const k of Object.keys(p)){const th=sgJ(sv[k]),base=s.d[k],mine=p[k]===null?undefined:sgJ(p[k]);
   if(th===base)continue;                                   /* personne d'autre n'a touché : on envoie */
   if(th===mine){delete p[k];if(th===undefined)delete s.d[k];else s.d[k]=th;continue}  /* déjà identique */
-  /* le serveur a changé depuis notre dernière lecture */
-  if(sgObj(p[k])&&sgObj(sv[k])&&base!==undefined){const B=JSON.parse(base),M=p[k],T=sv[k],out={...T};let cf=[];
-   for(const j of new Set([...Object.keys(B||{}),...Object.keys(M),...Object.keys(T)])){const bj=sgJ((B||{})[j]),mj=sgJ(M[j]),tj=sgJ(T[j]);
-    if(mj===bj)continue;if(tj===bj||tj===mj){if(M[j]===undefined)delete out[j];else out[j]=M[j]}else cf.push(j)}
-   if(cf.length){lost.push(`${LBL&&LBL[k]||k} (${cf.join(', ')})`)}
-   const keep=cf.length?JSON.parse(JSON.stringify(M)):null;sgSet(a,k,out);p[k]=a[k];if(keep)sgKeep(a,k,keep);if(sgJ(a[k])===th){delete p[k];s.d[k]=th}continue}
-  sgKeep(a,k,JSON.parse(JSON.stringify(p[k]===undefined?null:p[k])));lost.push(LBL&&LBL[k]||k);const keep=JSON.parse(JSON.stringify(p[k]===undefined?null:p[k]));sgSet(a,k,sv[k]===undefined?undefined:JSON.parse(JSON.stringify(sv[k])));delete p[k];void keep;if(th===undefined)delete s.d[k];else s.d[k]=th}
- if(lost.length){toast(`⚠ ${a.loc||'Cette fiche'} avait été modifiée par un collègue (ou dans un autre onglet) : sa version est gardée pour ${lost.join(', ')}. Ta version est mise de côté.`);try{if(cur===a)refreshD()}catch(e){}}
+  /* le serveur a changé depuis notre dernière lecture : fusion fine */
+  const B=base===undefined?undefined:JSON.parse(base),M=p[k]===null?undefined:p[k],T=sv[k],cf=[];
+  const out=sgM3(B,M,T,[],cf);
+  if(cf.length){const cp=cf.filter(Boolean);lost.push(`${LBL&&LBL[k]||k}${cp.length?` (${cp.slice(0,3).join(' ; ')}${cp.length>3?` ; +${cp.length-3}`:''})`:''}`);sgKeep(a,k,JSON.parse(JSON.stringify(M===undefined?null:M)))}
+  sgSet(a,k,out===undefined?undefined:JSON.parse(JSON.stringify(out)));
+  if(sgJ(a[k])===th){delete p[k];if(th===undefined)delete s.d[k];else s.d[k]=th}else p[k]=a[k]===undefined?null:a[k]}
+ if(lost.length){const by=r[0].updated_by,me=typeof ME!=='undefined'&&ME&&ME.id,qui=by&&me&&by===me?'toi-même dans un autre onglet ou sur un autre poste':(caName(by)||'la synchro RentPlanner'),
+   at=r[0].updated_at?new Date(r[0].updated_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
+  toast(`⚠ ${a.loc||'Cette fiche'} : même élément modifié aussi par ${qui}${at?` (à ${at})`:''}. Sa version est gardée pour ${lost.join(', ')} ; le reste de ta modification est bien enregistré. Ta version est mise de côté.`);try{if(cur===a)refreshD()}catch(e){}}
  else if(Object.keys(p).some(k=>sgObj(p[k])&&s.d[k]!==sgJ(sv[k])))try{if(cur===a&&!(typeof ED!=='undefined'&&ED&&ED.a===a))refreshD()}catch(e){}}
 /* --- restaurer une version des documents / implantation depuis l'historique de la fiche --- */
 {const a0=aud1;aud1=function(x){let h=a0.apply(this,arguments);try{if(CAN()&&x.action==='update'&&x.changes&&x.changes.docs)h=h.replace(/<\/div>\s*$/,`<div class="aurs"><button class="btn sm" data-aurs="${x.id}" data-v="old" title="Remet les documents (implantation, nomenclature, adresse…) tels qu’ils étaient juste avant cette modification">↩ Revenir à avant cette modif</button> <button class="btn sm" data-aurs="${x.id}" data-v="new" title="Remet les documents tels qu’ils étaient juste après cette modification">↩ Revenir à juste après</button></div></div>`)}catch(e){}return h}}
