@@ -270,6 +270,9 @@ h5.plsep{margin:12px 0 2px;font-size:13px;color:var(--mu)}
 /* interfaces masquées (08/12/2026) */
 .ifw{display:flex;gap:6px;align-items:center}.ifw>.gr{flex:1;min-width:0}.ifw>.btn.sm{white-space:nowrap;flex:none}
 .ifw.ifh>.gr{opacity:.45}.ifw.ifh>.gr input,.ifw.ifh>.gr select{text-decoration:line-through}
+/* bouton Synchro RentPlanner (08/12/2026) */
+#rsync{white-space:nowrap}#rsago{font-weight:400;opacity:.75;margin-left:2px;font-size:12px}#rsync.rsold #rsago{color:#fdba74;opacity:1}
+#rsync.rsrun{cursor:progress;opacity:.8}#rsync.rsrun #rsago{animation:rsbl 1s ease-in-out infinite alternate}@keyframes rsbl{to{opacity:.35}}
 .fmban{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:8px 12px;border-radius:10px;margin:10px 0;font-size:13.5px;border:1px solid var(--ln);background:color-mix(in srgb,var(--mu) 8%,var(--bg))}
 .fmban.a{border-color:var(--wa);background:color-mix(in srgb,var(--wa) 14%,var(--bg))}
 .fmban.r{border-color:var(--er);background:color-mix(in srgb,var(--er) 12%,var(--bg))}
@@ -1191,7 +1194,7 @@ async function sbPoll(){if(!window.CLOUD||syncing||syncT||document.hidden)return
    if(!a){a=mkAff(r,[],[]);rows.unshift(a);SH.set(a.sid,shOf(a));ch=1;continue}
    if(dirty(a)||sameData(a,r.data))continue;
    for(const k of Object.keys(dataOf(a)))if(!(k in r.data))delete a[k];Object.assign(a,r.data);const s=SH.get(a.sid)||mkSH();s.d={};for(const[k,v]of Object.entries(dataOf(a)))s.d[k]=jj(v);SH.set(a.sid,s);ch=1;
-   if(cur===a){toast(`La fiche ${a.loc||''} vient d’être modifiée par ${caName(r.updated_by)||'un collègue'} : referme-la et rouvre-la pour actualiser.`);refreshD()}}
+   if(cur===a){try{rsFicheChanged(a,r.updated_by)}catch(e){refreshD()}}}
   for(const c of C){CURS.c=c.created_at;const a=rows.find(x=>x.sid===c.affaire_id);if(!a||a.com.some(x=>x.uid===c.id))continue;a.com.push(mkC(c));a.com.sort((x,y)=>String(x.d).localeCompare(String(y.d)));const s=SH.get(a.sid);if(s)s.com.add(c.id);ch=1;if(cur===a&&$('#cml'))$('#cml').innerHTML=cmH(a)}
   for(const t of T){CURS.t=t.updated_at;const a=rows.find(x=>x.sid===t.affaire_id);if(!a)continue;a.tasks=a.tasks||[];const x=a.tasks.find(k=>k.sid===t.id),s=SH.get(a.sid);
    if(!x){a.tasks.push(mkT(t));if(s)s.tk.set(t.id,jj(tkRow(mkT(t))))}else if(s&&s.tk.get(x.sid)===jj(tkRow(x))&&jj(tkRow(x))!==jj(tkRow(mkT(t)))){Object.assign(x,mkT(t));s.tk.set(x.sid,jj(tkRow(x)))}else continue;
@@ -2519,7 +2522,7 @@ function ecCardH(a){try{if(!(a.cdes||[]).length)return'';const L=echL(a).L;if(!L
 function ecWho(){try{return window.CLOUD&&ME?(ME.full_name||ME.name||ME.email||''):(CFG.me||'')}catch(e){return''}}
 function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{const s=a.lig[x.k]=a.lig[x.k]||{};if(s.e==null)s.e=x.en;if(s.f==null)s.f=x.f})}
 /* une coche retirée garde sa date d'origine (eAt0) : en recochant, on peut la reprendre au lieu d'enregistrer aujourd'hui */
-const RP_VER='08/12/2026 11h00';
+const RP_VER='09/12/2026 10h00';
 const ecNowMo=()=>ecMo(new Date().toISOString());
 function ecTick(k,kind,on,a0,opt){const a=a0||cur;ecMat(a);const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const s=a.lig[k],now=new Date().toISOString(),who=ecWho();
  let keep=opt&&opt.keep;if(on&&!s.e&&s.eAt0&&opt==null&&ecMo(s.eAt0)===ecMo(now))keep=true;const k0=keep&&s.eAt0?s.eAt0:'';
@@ -2655,6 +2658,17 @@ function mgSugH(a){const S=mgSug(a),m=mgi(a),b=(k,v)=>CAN()?` <button class="btn
 {const h0=mgH;mgH=function(a){const h=h0(a);try{const i=h.indexOf('<table class="mgt">');if(i>0)return h.slice(0,i)+'<div id="mg-sugw"></div>'+h.slice(i)}catch(e){}return h}}
 {const c0=mgCalc;mgCalc=function(){const r=c0.apply(this,arguments);try{const w=$('#mg-sugw');if(w&&cur)w.innerHTML=mgSugH(cur)}catch(e){console.error(e)}return r}}
 $('#da').addEventListener('click',e=>{const b=e.target.closest('[data-mgs]');if(!b||!cur||!CAN())return;const m=mgi(cur),v=parseFloat(b.dataset.v);if(isNaN(v))return;if(b.dataset.mgs==='pv')m.pvM=v;else m.miM=v;save();mgRender()});
+/* Dates saisies au clavier (09/12/2026) : le navigateur signale une date « complète » à chaque morceau tapé
+   (jour, mois, puis année « 0002 », « 0020 »…). RentPilot enregistrait et redessinait aussitôt : saisie coupée et « 23/11/0002 ».
+   Désormais, tant que le champ date a le focus, rien n'est enregistré ; la date est prise en compte en quittant le champ
+   (Tab, clic ailleurs ou Entrée), et seulement si l'année est entre 2000 et 2100 ; sinon la saisie est annulée. */
+const dtBad=v=>{const y=+String(v||'').slice(0,4);return!!v&&(!(y>=2000&&y<=2100))},dtIs=t=>t&&t.tagName==='INPUT'&&t.type==='date';
+['input','change'].forEach(ev=>window.addEventListener(ev,e=>{const t=e.target;if(!dtIs(t)||t._dtgo)return;
+ if(document.activeElement===t||dtBad(t.value)){e.stopImmediatePropagation();if(ev==='change')t._dtp=1}},true));
+window.addEventListener('focusout',e=>{const t=e.target;if(!dtIs(t)||!t._dtp)return;t._dtp=0;
+ if(dtBad(t.value)){t.value=t.defaultValue&&!dtBad(t.defaultValue)?t.defaultValue:'';toast('Date incomplète ou année invalide : saisie annulée. Tape l’année en entier (ex. 2026).');return}
+ setTimeout(()=>{t._dtgo=1;try{t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}))}finally{t._dtgo=0}},0)},true);
+window.addEventListener('keydown',e=>{if(e.key==='Enter'&&dtIs(e.target))e.target.blur()},true);
 
 /* ===== Reprise d'une ancienne location =====
    On ne ressaisit pas tout l'historique (commande initiale, avenants…) : on colle le texte de la commande client,
@@ -3484,6 +3498,43 @@ $('#da').addEventListener('click',async e=>{if(!e.target.closest('#dgx')||!cur)r
  try{const p=typeof plProj==='function'&&plProj(a);if(p)pl={id:p.id,name:p.name,area:p.area,rows:plRows(p).map(x=>({id:x.asset_id,name:x.as&&x.as.name,type:x.as&&x.as.type,wr:!!x.workshop_return,tn:!!x.transfer_to_next}))}}catch(x){er+='pl: '+x.message+'\n'}
  const o={ver:RP_VER,at:new Date().toISOString(),loc:a.loc,sid:a.sid,docs:a.docs,nomenclature:nl,lignes:ln,rentplanner:pl,erreurs:er};
  await dlBlob(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),`diagnostic ${a.loc||'loc'}.json`)});
+
+/* ===== Synchro RentPlanner ⇄ RentPilot : bouton d'accueil, actualisation immédiate (08/12/2026) ===== */
+const RS={busy:false,pend:null};
+const rsWait=(f,ms)=>new Promise(res=>{const t0=Date.now(),k=()=>f()||Date.now()-t0>ms?res():setTimeout(k,120);k()});
+function rsAgo(t){if(!t)return'jamais';const m=Math.round((Date.now()-Date.parse(t))/60000);return m<1?'à l’instant':m<60?`il y a ${m} min`:m<1440?`il y a ${Math.round(m/60)} h`:'le '+new Date(t).toLocaleDateString('fr-FR')}
+function rsBtn(){let b=$('#rsync');const on=!!(window.CLOUD&&SESS&&PL.err!=='absent');
+ if(!b){if(!on)return;const ref=($('#gzb')||$('#new'));if(!ref)return;const g=document.createElement('div');g.className='hg';
+  g.innerHTML='<button class="btn" id="rsync" title="Envoie tes modifications, relit RentPlanner, met à jour toutes les locations et rafraîchit l’affichage">🔄 Synchro RentPlanner<span id="rsago"></span></button>';ref.closest('.hg').after(g);b=$('#rsync')}
+ b.closest('.hg').hidden=!on;if(!on||RS.busy)return;const t=PL.st&&PL.st.last_sync,s=$('#rsago');if(s)s.textContent=' · '+rsAgo(t);
+ b.classList.toggle('rsold',!t||Date.now()-Date.parse(t)>30*60e3);b.title=`Dernière synchro RentPlanner : ${t?new Date(t).toLocaleString('fr-FR'):'jamais'}. Envoie tes modifications, relit RentPlanner, met à jour toutes les locations et rafraîchit l’affichage.`}
+/* tout synchroniser : mes modifs d'abord, puis RentPlanner -> RentPilot, puis relecture des fiches */
+async function rsAll(){if(RS.busy)return;RS.busy=true;const b=$('#rsync'),s=$('#rsago');if(b){b.disabled=true;b.classList.add('rsrun')}if(s)s.textContent=' · en cours…';
+ try{if(syncT){clearTimeout(syncT);syncT=null}await rsWait(()=>!syncing,10000);await syncNow();await plSync(true)}
+ catch(e){console.error(e);toast('Synchro incomplète : '+(e.message||e))}
+ finally{RS.busy=false;if(b){b.disabled=false;b.classList.remove('rsrun')}rsBtn()}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#rsync'))rsAll()});
+/* après chaque synchro (bouton, fiche, automatique) : relire tout de suite les fiches modifiées par le serveur */
+{const o=plSync;plSync=async function(){const j=await o.apply(this,arguments);try{await rsWait(()=>!syncing&&!syncT,6000);await sbPoll();render()}catch(e){console.error(e)}rsBtn();return j}}
+/* RentPlanner a changé (synchro déclenchée par RentPlanner) : relire aussi les fiches, pas seulement les assets */
+{const o=plApply;plApply=function(){const r=o.apply(this,arguments);setTimeout(()=>{try{sbPoll()}catch(e){}},300);rsBtn();return r}}
+/* fiche ouverte modifiée sur le serveur : on l'actualise toute seule, sauf pendant une saisie (alors dès la fin de la saisie) */
+function rsEditing(){const a=document.activeElement;return!!(typeof ED!=='undefined'&&ED)||!!(a&&a.closest&&a.closest('#dr')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
+function rsFiche(){if(!cur||!$('#fh'))return;if(rsEditing()){RS.pend=cur.id;return}RS.pend=null;const d=$('#dr'),y=d?d.scrollTop:0;openD(cur.id);if(d)d.scrollTop=y}
+function rsFicheChanged(a,by){if(rsEditing()){RS.pend=a.id;toast(`Fiche ${a.loc||''} mise à jour par ${caName(by)||'la synchro RentPlanner'} : elle s’actualisera dès la fin de ta saisie.`);try{refreshD()}catch(e){}return}
+ rsFiche();toast(`Fiche ${a.loc||''} actualisée (modifiée par ${caName(by)||'la synchro RentPlanner'}).`)}
+/* fin de saisie : on attend que la modif soit enregistrée (jusqu'à 20 s), puis on actualise */
+function rsTry(n=0){clearTimeout(RS.tt);if(!RS.pend||!cur||cur.id!==RS.pend){RS.pend=null;return}if(rsEditing())return;
+ if(window.CLOUD&&(dirty(cur)||syncing||syncT)){if(n<20)RS.tt=setTimeout(()=>rsTry(n+1),1000);return}rsFiche()}
+document.addEventListener('focusout',()=>{if(RS.pend){clearTimeout(RS.tt);RS.tt=setTimeout(rsTry,700)}});
+{const o=closeEd;closeEd=function(){const r=o.apply(this,arguments);if(RS.pend){clearTimeout(RS.tt);RS.tt=setTimeout(rsTry,700)}return r}}
+/* retour sur l'onglet, filet de sécurité toutes les 10 min, relecture RentPlanner plus fréquente */
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!window.CLOUD||!SESS)return;try{sbPoll();plPoll()}catch(e){}
+ const t=PL.st&&PL.st.last_sync;if(PL.on&&CAN()&&(!t||Date.now()-Date.parse(t)>5*60e3))plSync(false);rsBtn()});
+setInterval(()=>{if(document.hidden||!window.CLOUD||!SESS||!PL.on||RS.busy)return;const t=PL.st&&PL.st.last_sync;if(CAN()&&(!t||Date.now()-Date.parse(t)>10*60e3))plSync(false)},60e3);
+setInterval(rsBtn,30e3);
+{const o=plBoot;plBoot=async function(){const r=await o.apply(this,arguments);clearInterval(plPT);if(window.CLOUD)plPT=setInterval(plPoll,8000);rsBtn();return r}}
+{const o=plLoad;plLoad=async function(){const r=await o.apply(this,arguments);rsBtn();return r}}
 
 /* ===== 01/12/2026 : litige client · changement de DN dans RentPlanner · clonage d'implantation ===== */
 
