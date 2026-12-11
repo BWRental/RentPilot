@@ -273,6 +273,8 @@ h5.plsep{margin:12px 0 2px;font-size:13px;color:var(--mu)}
 /* bouton Synchro RentPlanner (08/12/2026) */
 #rsync{white-space:nowrap}#rsago{font-weight:400;opacity:.75;margin-left:2px;font-size:12px}#rsync.rsold #rsago{color:#fdba74;opacity:1}
 #rsync.rsrun{cursor:progress;opacity:.8}#rsync.rsrun #rsago{animation:rsbl 1s ease-in-out infinite alternate}@keyframes rsbl{to{opacity:.35}}
+/* tâches attribuées (10/12/2026) */
+.tkp{flex:none;max-width:130px;font-size:12px;padding:2px 4px}.tk .tki{flex:1 1 auto;min-width:140px}.tkw{font-style:normal;font-size:12px;color:var(--mu,#64748b);white-space:nowrap;margin-left:6px}
 .fmban{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:8px 12px;border-radius:10px;margin:10px 0;font-size:13.5px;border:1px solid var(--ln);background:color-mix(in srgb,var(--mu) 8%,var(--bg))}
 .fmban.a{border-color:var(--wa);background:color-mix(in srgb,var(--wa) 14%,var(--bg))}
 .fmban.r{border-color:var(--er);background:color-mix(in srgb,var(--er) 12%,var(--bg))}
@@ -642,7 +644,7 @@ function flags(a){const f=[],P=(l,t,k)=>f.push([l,t,k]),en=a.statut==='Location 
   if(od)P('r',`${od} tâche${s(od)} en retard`,'tkl');else if(td)P('a',`${td} tâche${s(td)} aujourd’hui`,'tkl');P('b',`${ot.length} tâche${s(ot.length)}`,'tk')}
  return f}
 const QF={enc:a=>a.statut==='Location en cours',att:a=>a.statut==='Attente livraison',act:a=>a.statut==='Location en cours'||a.statut==='Attente livraison'};
-const opn=a=>(a.tasks||[]).filter(x=>!x.done),kn=k=>k==='tk'?vr().reduce((s,a)=>s+opn(a).length,0):k==='tkl'?vr().reduce((s,a)=>s+opn(a).filter(x=>D(x.due)&&dd(D(x.due))<=0).length,0):vr().filter(a=>hit(a,k)).length;
+const opn=a=>(a.tasks||[]).filter(x=>!x.done),kn=k=>k==='tk'?tkKP(false):k==='tkl'?tkKP(true):vr().filter(a=>hit(a,k)).length;
 const KP=[['tkl','Tâches en retard / du jour','r'],['tk','Tâches ouvertes','b'],['act','En cours + attente livraison','ok'],['enc','En cours','ok'],['att','Attente livraison','b'],['liv','Livraisons ≤ 14 j','b'],['ret','Retours ≤ 14 j','b'],['po','Commandes à prolonger','a'],['late','Retards fac./enreg.','r'],['fac','À facturer / attente paiement','a'],['rf','Retours à facturer','a'],['cl','Clôtures à traiter','r'],['clos','Terminées à clôturer','b'],['miss','Infos manquantes','g']];
 let F={q:'',statut:'',centre:'',contact:'',statutFac:'',grutage:'',cms:'',install:'',quick:''},view='c',cache=new Map;
 const hit=(a,k)=>QF[k]?QF[k](a):cache.get(a.id).some(x=>x[2]===k);
@@ -693,13 +695,13 @@ const cmH=a=>[...a.com].reverse().filter((c,i)=>CMALL||i===0).map((c,i)=>`<div c
 let cur=null;
 const tid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const dueC=x=>!x.done&&D(x.due)&&dd(D(x.due))<0?'r':'';
-const tkH=a=>[...(a.tasks||[])].sort((x,y)=>(x.done-y.done)||(x.due||'9999').localeCompare(y.due||'9999')).map(x=>`<div class="tk"><input type="checkbox" data-tg="${esc(a.id)}|${x.id}" ${x.done?'checked':''} aria-label="Terminer"><input class="tki ${x.done?'dn':''}" data-tt="${x.id}" value="${esc(x.t)}" aria-label="Texte de la tâche">${(x.by||(window.CLOUD&&!x.sid&&ME))?`<small class="sub" title="Créée par ${esc(x.by||ME.full_name)}">${esc(x.by||ME.full_name)}</small>`:''}<input type="date" class="tkd ${dueC(x)}" data-td="${x.id}" value="${esc(x.due||'')}" aria-label="Échéance"><button data-dt="${x.id}" aria-label="Supprimer la tâche">✕</button></div>`).join('')||'<p class="sub">Aucune tâche.</p>';
+const tkH=a=>[...(a.tasks||[])].sort((x,y)=>(x.done-y.done)||(x.due||'9999').localeCompare(y.due||'9999')).map(x=>`<div class="tk"><input type="checkbox" data-tg="${esc(a.id)}|${x.id}" ${x.done?'checked':''} aria-label="Terminer"><input class="tki ${x.done?'dn':''}" data-tt="${x.id}" value="${esc(x.t)}" aria-label="Texte de la tâche">${window.CLOUD?tkPourH(a,x):''}<input type="date" class="tkd ${dueC(x)}" data-td="${x.id}" value="${esc(x.due||'')}" aria-label="Échéance"><button data-dt="${x.id}" aria-label="Supprimer la tâche">✕</button></div>`).join('')||'<p class="sub">Aucune tâche.</p>';
 const cardT=a=>{const o=opn(a).sort((x,y)=>(x.due||'9999').localeCompare(y.due||'9999'));return o.length?`<div>${o.slice(0,3).map(x=>`<div class="tk"><input type="checkbox" data-tg="${esc(a.id)}|${x.id}" aria-label="Terminer"><span>${esc(x.t)}</span><em class="${dueC(x)}">${x.due?esc(fr(x.due)):''}</em></div>`).join('')}${o.length>3?`<div class="sub">+ ${o.length-3} autre(s)…</div>`:''}</div>`:''};
 function togT(aid,id){if(!CAN())return;const a=rows.find(x=>x.id===aid),k=a&&(a.tasks||[]).find(x=>x.id===id);if(!k)return;k.done=!k.done;k.doneAt=k.done?new Date().toISOString():'';save();render();if(cur&&cur.id===aid)$('#tkb').innerHTML=tkH(cur);refreshD()}
-function addT(){const x=$('#nt').value.trim();if(!x||!cur)return;(cur.tasks=cur.tasks||[]).push({id:tid(),t:x,due:$('#nd').value,done:false,created:new Date().toISOString(),doneAt:''});save();$('#nt').value='';$('#nd').value='';$('#tkb').innerHTML=tkH(cur);refreshD();render();$('#nt').focus()}
-function tasksV(L){const all=[];L.forEach(a=>(a.tasks||[]).forEach(k=>all.push([a,k])));const dn_=x=>x[1].due||'9999';
+function addT(){const x=$('#nt').value.trim();if(!x||!cur)return;(cur.tasks=cur.tasks||[]).push({id:tid(),t:x,due:$('#nd').value,done:false,created:new Date().toISOString(),doneAt:'',pour:tkNew(cur)});save();$('#nt').value='';$('#nd').value='';$('#tkb').innerHTML=tkH(cur);refreshD();render();$('#nt').focus()}
+function tasksV(L){const all=tkSrc(L);const dn_=x=>x[1].due||'9999';
  const op=all.filter(x=>!x[1].done).sort((x,y)=>dn_(x).localeCompare(dn_(y))),dn=all.filter(x=>x[1].done).sort((x,y)=>(y[1].doneAt||'').localeCompare(x[1].doneAt||'')).slice(0,30);
- const row=([a,k])=>`<div class="tk tr" data-id="${esc(a.id)}"><input type="checkbox" data-tg="${esc(a.id)}|${k.id}" ${k.done?'checked':''} aria-label="Terminer"><span class="${k.done?'dn':''}">${esc(k.t)}</span><b class="loc">${esc(a.loc)} · ${esc(a.client)}</b><em class="${dueC(k)}">${k.due?esc(fr(k.due)):''}</em></div>`;
+ const row=([a,k])=>`<div class="tk tr" data-id="${esc(a.id)}"><input type="checkbox" data-tg="${esc(a.id)}|${k.id}" ${k.done?'checked':''} aria-label="Terminer"><span class="${k.done?'dn':''}">${esc(k.t)}</span><b class="loc">${esc(a.loc)} · ${esc(a.client)}</b>${tkWhoTag(a,k)}<em class="${dueC(k)}">${k.due?esc(fr(k.due)):''}</em></div>`;
  const G=[['En retard',x=>D(x[1].due)&&dd(D(x[1].due))<0,'r'],['Aujourd’hui',x=>D(x[1].due)&&dd(D(x[1].due))===0,'a'],['À venir',x=>D(x[1].due)&&dd(D(x[1].due))>0,'b'],['Sans échéance',x=>!D(x[1].due),'g']];
  let h=G.map(([l,f,c])=>{const r=op.filter(f);return r.length?`<h4 class="${c}">${l} (${r.length})</h4>${r.map(row).join('')}`:''}).join('');
  if(!op.length)h='<p class="empty">Aucune tâche ouverte.<br>Utilise « ✓ Tâche rapide » en haut pour en ajouter une.</p>';
@@ -707,7 +709,7 @@ function tasksV(L){const all=[];L.forEach(a=>(a.tasks||[]).forEach(k=>all.push([
 function openQT(){cur=null;$('#dr').classList.remove('full');$('#da').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h2>Nouvelle tâche</h2><button class="btn" id="cl">Fermer</button></div><div class="fm"><label class="w">Location<input id="ql" list="dl-loc" placeholder="LOC08514 ou nom du client" autocomplete="off"></label><label class="w">Tâche<input id="qx" placeholder="Ex. : envoyer les pièces"></label><label>Échéance (optionnel)<input type="date" id="qd"></label></div><div style="margin-top:14px"><button class="btn p" id="qa">Ajouter la tâche</button></div>`;$('#dr').hidden=false;$('#ql').focus()}
 function addQ(){const v=norm($('#ql').value.trim()),x=$('#qx').value.trim();if(!v||!x)return toast('Indique la location et la tâche.');const first=v.split(/[\s·]+/)[0];
  let m=rows.filter(a=>norm(a.loc)===first);if(!m.length)m=rows.filter(a=>norm(a.client).includes(v));if(m.length!==1)return toast(m.length?'Plusieurs locations correspondent : choisis dans la liste.':'Location introuvable : choisis dans la liste.');
- const a=m[0];(a.tasks=a.tasks||[]).push({id:tid(),t:x,due:$('#qd').value,done:false,created:new Date().toISOString(),doneAt:''});save();render();closeD();toast('Tâche ajoutée à '+a.loc)}
+ const a=m[0];(a.tasks=a.tasks||[]).push({id:tid(),t:x,due:$('#qd').value,done:false,created:new Date().toISOString(),doneAt:'',pour:tkNew(a)});save();render();closeD();toast('Tâche ajoutée à '+a.loc+(window.CLOUD&&tkNew(a)?' · attribuée à '+tkNm(tkNew(a)):''))}
 function folderURL(a){const d=(a.dossier||'').trim();if(/^https?:\/\//i.test(d))return d;if(!CFG.root||!a.loc)return'';const n=CFG.pat.replace('{loc}',a.loc).replace('{client}',a.client).trim();
  try{const u=new URL(CFG.root),id=u.searchParams.get('id');if(id){u.searchParams.set('id',id.replace(/\/$/,'')+'/'+n);return u.toString()}u.pathname=u.pathname.replace(/\/$/,'')+'/'+n;return u.toString()}catch(e){return''}}
 const sfURL=a=>/^https?:\/\//i.test((a.sf||'').trim())?a.sf.trim():'';
@@ -1104,7 +1106,7 @@ const CAS=()=>PROFS.filter(p=>p.active&&p.role!=='rental_viewer'),caName=id=>{co
 const caOpts=v=>{const l=CAS(),p=v&&PROFS.find(x=>x.id===v);if(p&&!l.includes(p))l.push(p);return l.map(q=>`<option value="${q.id}" ${q.id===v?'selected':''}>${esc(q.full_name)}</option>`).join('')};
 const caOK=a=>CAF==='me'?a.owner===(ME&&ME.id):CAF==='none'?!a.owner:CAF?a.owner===CAF:true,vr=()=>window.CLOUD&&CAF?rows.filter(caOK):rows,myOwner=()=>window.CLOUD&&ME&&ME.role!=='rental_viewer'?ME.id:'';
 const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x,jj=x=>JSON.stringify(canon(x===undefined?null:x));
-const NOSYNC=new Set(['id','sid','com','tasks','_upd']),dataOf=a=>{const d={};for(const k in a)if(!NOSYNC.has(k))d[k]=a[k];return d},tkRow=x=>({texte:x.t,echeance:x.due||null,fait:!!x.done});
+const NOSYNC=new Set(['id','sid','com','tasks','_upd']),dataOf=a=>{const d={};for(const k in a)if(!NOSYNC.has(k))d[k]=a[k];return d},tkRow=x=>({texte:x.t,echeance:x.due||null,fait:!!x.done,...(TKA?{attribue_a:x.pour||null}:{})});
 const sbCfg=()=>{let c={};try{c=JSON.parse(LS('rp-cfg')||'{}')}catch(e){}const w=window.RP_CONFIG||{};return{url:(w.url||c.url||'').replace(/\/+$/,''),key:w.key||c.key||''}};
 /* --- HTTP --- */
 async function sbRefresh(){if(!SESS||!SESS.refresh_token)return false;try{let st=null;try{st=JSON.parse(LS('rp-sess')||'null')}catch(e){}if(st&&st.uid===SESS.uid&&st.expires_at>SESS.expires_at+30){SESS=st;return true}const r=await fetch(SBC.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SBC.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:SESS.refresh_token})}),j=await r.json();if(!r.ok||!j.access_token)return false;SESS={...SESS,access_token:j.access_token,refresh_token:j.refresh_token||SESS.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)};LS('rp-sess',JSON.stringify(SESS));return true}catch(e){return false}}
@@ -1118,7 +1120,7 @@ async function sbLogin(email,pw){let r,j;try{r=await fetch(SBC.url+'/auth/v1/tok
  if(!r.ok)throw new Error(/invalid/i.test(j.error_description||j.msg||j.message||'')?'Email ou mot de passe incorrect.':(j.error_description||j.msg||j.message||'Connexion refusée'));
  SESS={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:j.user.id,email:j.user.email};LS('rp-sess',JSON.stringify(SESS))}
 /* --- chargement --- */
-const mkC=c=>({d:c.created_at,t:c.body,by:c.author_name,byId:c.author_id,uid:c.id,imp:!!c.imported}),mkT=t=>({id:t.id,sid:t.id,t:t.texte,due:t.echeance||'',done:!!t.fait,doneAt:t.fait_at||'',created:t.created_at,by:t.created_by_name,doneBy:t.fait_par_nom||''});
+const mkC=c=>({d:c.created_at,t:c.body,by:c.author_name,byId:c.author_id,uid:c.id,imp:!!c.imported}),mkT=t=>({id:t.id,sid:t.id,t:t.texte,due:t.echeance||'',done:!!t.fait,doneAt:t.fait_at||'',created:t.created_at,by:t.created_by_name,doneBy:t.fait_par_nom||'',pour:t.attribue_a||''});
 const mkAff=(r,cs,ts)=>({...r.data,id:r.id,sid:r.id,_upd:r.updated_at,com:cs.map(mkC),tasks:ts.map(mkT)});
 function shOf(a){const d=dataOf(a),m={};for(const k in d)m[k]=jj(d[k]);return{d:m,com:new Set(a.com.filter(c=>c.uid).map(c=>c.uid)),tk:new Map((a.tasks||[]).filter(x=>x.sid).map(x=>[x.sid,jj(tkRow(x))]))}}
 async function sbPage(t,q){let o=0,all=[];for(;;){const r=await sbf(`/rest/v1/${t}?${q}&limit=1000&offset=${o}`);all.push(...r);if(r.length<1000)break;o+=1000}return all}
@@ -2342,17 +2344,17 @@ function echL(a){const cds=cdesOf(a),lots=cds.flatMap(c=>c.lots.map(l=>Object.as
   if(vA)L.push({t:'A',l,c:l.c,k:l.id+':A',s:dA,e:dA,base:vA,mDef:(dA||td).slice(0,7),own:!!ecD(l.dA)});
   if(vR)L.push({t:'R',l,c:l.c,k:l.id+':R',s:dR||'',e:dR||'',base:vR,mDef:lanc,own:!!ecD(l.dR),_after:[dA,s0].filter(Boolean).sort().pop()||''});
   (l.aut||[]).forEach(x=>{if(!(+x.v)&&!(x.d||'').trim())return;const s=ecD(x.date)||dA||'';L.push({t:'X',l,c:l.c,au:x,k:l.id+':'+(x.k||'X'+x.id),s,e:s,base:+x.v||0,mDef:(s||td).slice(0,7)})})});
- L.forEach(x=>{const st=lg[x.k]||{};x.st=st;x.mp=(x.t!=='L'&&st.m)||x.mDef;x.m=x.mp;x.man=st.v!=null&&st.v!==''&&(x.t!=='L'||st.s===x.s)?+st.v:null;x.v=x.man??x.base});
+ const TLX=ecLastTick(lg);L.forEach(x=>{let st=lg[x.k]||{};if(x.t==='L'&&lg[x.k]){if(!ecStOk(st,x,TLX)){x.orph=1;st={}}else if(!st.s&&(st.e!=null||st.f!=null||st.eAt||st.fAt))st.s=x.s}x.st=st;x.mp=(x.t!=='L'&&st.m)||x.mDef;x.m=x.mp;x.man=st.v!=null&&st.v!==''&&(x.t!=='L'||st.s===x.s)?+st.v:null;x.v=x.man??x.base});
  /* ordre chronologique : connexes aller, 1er loyer, connexes retour, puis loyers et prestations à leur date */
  {const rk={A:0,L:1,R:2,X:3};L.forEach((x,i)=>{x._i=i;x._d=(x.t==='R'?x._after:x.s)||x.mDef+'-01'});L.sort((x,y)=>x._d<y._d?-1:x._d>y._d?1:rk[x.t]-rk[y.t]||x._i-y._i)}
  if(typeof gphLink==='function'&&a.gph&&(a.gph.items||[]).length){gphLink(a,L,lg,td);const rk2={H:0,A:0,L:1,R:2,X:3};L.forEach((x,i)=>{x._i=i;if(x.t==='H')x._d=x.s||'0000'});L.sort((x,y)=>x._d<y._d?-1:x._d>y._d?1:rk2[x.t]-rk2[y.t]||x._i-y._i);
   let mx=0;L.forEach(x=>{const n=x.gs&&x.gs.length?Math.min(...x.gs.map(g=>g.n||0)):0;if(n){x.terl=n;mx=Math.max(mx,...x.gs.map(g=>g.n||0))}});L.forEach(x=>{if(!x.terl)x.terl=++mx})}
  else L.forEach((x,i)=>x.terl=i+1);
  /* statut : coche explicite, sinon lu dans « Enregistré / Facturé jusqu’au » (données d'avant les coches) */
- const E=EC.n(a.finEnreg),Fa=EC.n(a.finFac),RE=a.rep&&ecD(a.rep.enr)?EC.n(a.rep.enr):null,RF=a.rep&&ecD(a.rep.fac)?EC.n(a.rep.fac):null,L1=L.find(x=>x.t==='L'),imp=(x,k)=>{const D_=k==='e'?E:Fa,RPd=k==='e'?RE:RF;
+ const LMAT=L.some(x=>x.t==='L'&&!x.orph&&x.st&&(x.st.e!=null||x.st.f!=null)),E=EC.n(a.finEnreg),Fa=EC.n(a.finFac),RE=a.rep&&ecD(a.rep.enr)?EC.n(a.rep.enr):null,RF=a.rep&&ecD(a.rep.fac)?EC.n(a.rep.fac):null,L1=L.find(x=>x.t==='L'),imp=(x,k)=>{const D_=k==='e'?E:Fa,RPd=k==='e'?RE:RF;
   /* reprise d'une ancienne loc : loyer commencé, connexes et prestations réalisés (connexes, prestations) avant la date de reprise est déjà traité dans l'ERP */
   if(RPd!=null){const d=x.s?EC.n(x.s):null;if(d!=null&&d<=RPd)return true}
-  if(x.t==='X')return false;if(x.t==='L')return D_!=null&&D_>=EC.n(x.e)-1;
+  if(x.t==='X')return false;if(x.t==='L')return!LMAT&&D_!=null&&D_>=EC.n(x.e)-1;
   if(x.t==='R'&&k==='f')return!!a.cloRf&&!lots.length;return!!L1&&imp(L1,k)};
  L.forEach(x=>{const G=x.gs&&x.gs.length?x.gs:null,gE=G&&G.every(g=>g.de&&g.de<=td),gF=G&&G.every(g=>g.df),gM=G?(G.map(g=>g.de||g.df).filter(Boolean).sort().pop()||'').slice(0,7):'';
   x.f=x.st.f!=null?!!x.st.f:G?gF:imp(x,'f');x.en=x.f||(x.st.e!=null?!!x.st.e:G?gE:imp(x,'e'));x.imp=x.st.e==null&&x.st.f==null&&(x.en||x.f)&&!G;
@@ -2520,9 +2522,20 @@ function ecCardH(a){try{if(!(a.cdes||[]).length)return'';const L=echL(a).L;if(!L
  return`<div class="eccr"><span class="pill r">À enregistrer ${s(x=>!x.en&&!x.prev)}</span><span class="pill a">À facturer ${s(x=>x.en&&!x.f&&ecDue(x))}</span>${L.some(x=>x.en&&!x.f&&!ecDue(x))?`<span class="pill g">À facturer plus tard ${s(x=>x.en&&!x.f&&!ecDue(x))}</span>`:''}<span class="pill ok">Facturé ${s(x=>x.f)}</span><span class="pill b">dont connexes ${s(x=>x.t!=='L')}</span>${pv?`<span class="pill g">Prévu ${s(x=>x.prev)}</span>`:''}</div>`}catch(e){return''}}
 /* une coche → trace dans l'historique */
 function ecWho(){try{return window.CLOUD&&ME?(ME.full_name||ME.name||ME.email||''):(CFG.me||'')}catch(e){return''}}
-function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{const s=a.lig[x.k]=a.lig[x.k]||{};if(s.e==null)s.e=x.en;if(s.f==null)s.f=x.f})}
+/* coches d'un loyer : valables pour la période où elles ont été posées (s = début de période). Une coche « orpheline »
+   (commande décalée, périodicité changée…) est mise de côté dans ligOld et la ligne repart à zéro. (11/12/2026) */
+function ecLastTick(lg){let t='';Object.values(lg||{}).forEach(s=>{const d=String((s&&(s.fAt||s.eAt))||'').slice(0,10);if(d>t)t=d});return t}
+function ecStOk(st,x,T){if(st.s)return st.s===x.s;const tk=String(st.fAt||st.eAt||'').slice(0,10);
+ if(tk)return EC.n(x.s)<=EC.n(tk)+62;                                   /* coche ancienne : période commencée au plus 2 mois après la coche */
+ if((st.e||st.f)&&T&&EC.n(x.s)>EC.n(T))return false;                    /* coche « recopiée » d'une période postérieure à la dernière coche réelle : invraisemblable */
+ return true}
+function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{if(x.orph&&a.lig[x.k]){(a.ligOld=a.ligOld||{})[x.k+'@'+(a.lig[x.k].s||'?')]=a.lig[x.k];a.lig[x.k]={}}
+ const s=a.lig[x.k]=a.lig[x.k]||{};if(x.t==='L'&&!s.s)s.s=x.s;if(s.e==null)s.e=x.en;if(s.f==null)s.f=x.f});
+ /* anciennes coches des loyers pas encore affichés (sans début de période) : datées d'après la commande actuelle, ou mises de côté si invraisemblables */
+ const T=ecLastTick(a.lig);X.LL.forEach(l=>{if(!l._s0||!(l.u&&+l.dur>0))return;const pre=l.id+':L';Object.keys(a.lig).forEach(k=>{if(!k.startsWith(pre))return;const n=+k.slice(pre.length),st=a.lig[k];if(!(n>0)||!st||st.s)return;
+  const s0=stepE(l._s0,l,n-1);if(ecStOk(st,{s:s0},T))st.s=s0;else{(a.ligOld=a.ligOld||{})[k+'@?']=st;delete a.lig[k]}})})}
 /* une coche retirée garde sa date d'origine (eAt0) : en recochant, on peut la reprendre au lieu d'enregistrer aujourd'hui */
-const RP_VER='09/12/2026 11h00';
+const RP_VER='11/12/2026 17h30';
 const ecNowMo=()=>ecMo(new Date().toISOString());
 function ecTick(k,kind,on,a0,opt){const a=a0||cur;ecMat(a);const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const s=a.lig[k],now=new Date().toISOString(),who=ecWho();
  let keep=opt&&opt.keep;if(on&&!s.e&&s.eAt0&&opt==null&&ecMo(s.eAt0)===ecMo(now))keep=true;const k0=keep&&s.eAt0?s.eAt0:'';
@@ -2546,7 +2559,7 @@ $('#da').addEventListener('change',e=>{const t=e.target;if(!cur||!CAN())return;
 
   ecTick(k,kind,t.checked);return}
  if(t.dataset.lv){const k=t.dataset.lv,x=echL(cur).L.find(y=>y.k===k);if(!x)return;cur.lig=cur.lig||{};const s=cur.lig[k]=cur.lig[k]||{},v=t.value===''?null:ecR(+t.value);
-  if(v==null||v===x.base){delete s.v;delete s.s}else{s.v=v;s.s=x.s}ecSync(cur);save();render();refreshD();return}
+  if(v==null||v===x.base){delete s.v;if(s.e==null&&s.f==null&&!s.eAt&&!s.fAt)delete s.s}else{s.v=v;s.s=x.s}ecSync(cur);save();render();refreshD();return}
  if(t.dataset.lm){cur.lig=cur.lig||{};const s=cur.lig[t.dataset.lm]=cur.lig[t.dataset.lm]||{};if(t.value)s.m=t.value;else delete s.m;save();render();refreshD()}});
 function ecNewL(a,from){const pm={'4 semaines':['S',4],'2 semaines':['S',2],'Mensuelle':['M',1]}[a.per]||['',''];
  return from?{...JSON.parse(JSON.stringify(ecClean(from))),id:uid(),debut:from._fin||EC.td(),nb:'',lv:0}:{id:uid(),t:'L',debut:ecD(a.livDate),lv:ecD(a.livDate)?1:0,u:pm[0],dur:pm[1],nb:'',loyer:a.loyer||'',opt:[],equip:'',libre:''}}
@@ -2869,15 +2882,19 @@ function gphParse(R){const rows=R.rows||[],d1904=R.d1904,txt=v=>String(v==null?'
    if(!k&&!lib)return null;if(!v&&!lib)return null;const n=+((k.match(/\d+/)||[0])[0]);
    return{k:k||('L'+(n||Math.random().toString(36).slice(2,6))),n,lib,v:ecR(v),de:dp>=0?xlDate(r[dp],d1904):'',df:dr>=0?xlDate(r[dr],d1904):'',fn:fc>=0?txt(r[fc]).replace(/\.0+$/,''):''}})
   .filter(Boolean).filter(g=>g.v||g.lib)}
+/* 11/12/2026 : un terme GPIC dont le libellé n'est qu'un mois (« OCTOBRE 2026 ») ou un mois + le montant d'un loyer est un loyer */
+const GPHMRE=/\b(JANVIER|FEVRIER|MARS|AVRIL|MAI|JUIN|JUILLET|AOUT|SEPTEMBRE|OCTOBRE|NOVEMBRE|DECEMBRE|JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\b/,gphMoOnly=u=>/^\s*(MOIS\s+(DE\s+|D')?)?(JANVIER|FEVRIER|MARS|AVRIL|MAI|JUIN|JUILLET|AOUT|SEPTEMBRE|OCTOBRE|NOVEMBRE|DECEMBRE|JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s*\d{0,4}\s*$/.test(u);
+function gphLoyU(u,v,LV){if(/ARMOIRE|COFFRET|BUNGALOW|TRANSPORT/.test(u))return false;if(/\b(LOCATION|LOYER|RENTAL|HIRE)\b/.test(u))return true;if(gphMoOnly(u))return true;
+ return GPHMRE.test(u)&&!/ALLER|RETOUR|REPLI|MOBILI|INSTALL|DECONNEXION|CONNEXE|MISE EN SERVICE|GRUT|TRANSP/.test(u)&&(LV||[]).some(x=>Math.abs(x-v)<1)}
 /* rattachement (appelé par l'échéancier à chaque calcul) */
 function gphLink(a,L,lg,td){const items=a.gph.items,byK=new Map(L.map(x=>[x.k,x])),tk=new Set(),XM=new Map();
- items.forEach(g=>{if(g.m&&g.m!=='H'&&byK.has(g.m)){XM.set(g,byK.get(g.m));tk.add(XM.get(g))}});
+ items.forEach(g=>{if(g.m&&g.m!=='H'&&byK.has(g.m)&&(!g.ms||byK.get(g.m).s===g.ms)){XM.set(g,byK.get(g.m));tk.add(XM.get(g))}});
  const free=g=>!XM.get(g)&&g.m!=='H',U=s=>String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
  const ym=g=>{const u=U(g.lib),m=u.match(/\b(JANVIER|FEVRIER|MARS|AVRIL|MAI|JUIN|JUILLET|AOUT|SEPTEMBRE|OCTOBRE|NOVEMBRE|DECEMBRE|JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\b\s*(\d{4})?/);
   if(m){const y=m[2]||(g.de||g.df||'').slice(0,4);return y?`${y}-${p2(GPHMO[m[1]])}`:''}return(g.de||g.df||'').slice(0,7)};
  /* loyers : d'abord le n° de loyer s'il est dans le libellé (« Loyer n°6 · … »), sinon le mois du libellé (ou de la date prév.),
     comparé au mois de début de période ou au mois d'enregistrement prévu, selon ce qui colle le mieux à l'ensemble des termes */
- const isLoy=g=>/\b(LOCATION|LOYER|RENTAL|HIRE)\b/.test(U(g.lib))&&!/ARMOIRE|COFFRET|BUNGALOW|TRANSPORT/.test(U(g.lib));
+ const LV0=L.filter(x=>x.t==='L').map(x=>x.v),isLoy=g=>gphLoyU(U(g.lib),g.v,LV0);
  const GL=items.filter(g=>free(g)&&isLoy(g)).sort((x,y)=>(x.n||0)-(y.n||0)||(x.de||'').localeCompare(y.de||'')),LL=L.filter(x=>x.t==='L');
  GL.forEach(g=>{const m=U(g.lib).match(/\b(?:LOYER|RENT)\s*N\s*[°O.]?\s*(\d+)/);if(m){const x=LL.find(y=>!tk.has(y)&&y.n===+m[1]);if(x){XM.set(g,x);tk.add(x)}}});
  const fS=x=>x.s.slice(0,7),fP=x=>x.mp,hits=f=>GL.filter(g=>!XM.get(g)&&LL.some(x=>f(x)===ym(g))).length,F=hits(fS)>=hits(fP)?[fS,fP]:[fP,fS];
@@ -2900,7 +2917,7 @@ function gphTag(x){if(!x.gs||!x.gs.length||x.t==='H')return'';const sv=ecR(x.gs.
 const gphU=v=>String(v||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),gphMi=m=>m?(+m.slice(0,4))*12+(+m.slice(5,7)):0;
 function gphMonth(g){const u=gphU(g.lib),m=u.match(/\b(JANVIER|FEVRIER|MARS|AVRIL|MAI|JUIN|JUILLET|AOUT|SEPTEMBRE|OCTOBRE|NOVEMBRE|DECEMBRE|JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\b\s*(\d{4})?/);
  if(m){const y=m[2]||(g.de||g.df||'').slice(0,4);if(y)return`${y}-${p2(GPHMO[m[1]])}`}return(g.de||g.df||'').slice(0,7)}
-function gphCand(X,x,g){const loy=/\b(LOCATION|LOYER|RENTAL|HIRE)\b/.test(gphU(g.lib))&&!/ARMOIRE|COFFRET|BUNGALOW|TRANSPORT/.test(gphU(g.lib)),gm=gphMi(gphMonth(g));
+function gphCand(X,x,g){const loy=gphLoyU(gphU(g.lib),g.v,X.L.filter(y=>y.t==='L').map(y=>y.v)),gm=gphMi(gphMonth(g));
  return X.L.filter(y=>y.t!=='H'&&(!y.gs||!y.gs.length)&&(loy?y.t==='L'&&(gphMi((y.s||'').slice(0,7))===gm||gphMi(y.mp)===gm):y.t!=='L'&&(!x.s||!y.s||Math.abs(EC.n(y.s)-EC.n(x.s))<=45)))}
 function gphRow(a,x,ro){const g=x.gs[0],X=echL(a),cand=gphCand(X,x,g);
  return`<tr class="ech"><td><b>${esc(g.lib||'Terme GPIC')}</b><br><span class="sub">${esc(g.k)} · historique GPIC${g.fn?` · facture ${esc(g.fn)}`:''}</span></td>
@@ -2935,13 +2952,13 @@ async function gphFile(f){if(!cur||!CAN()||!f)return;const a=cur;try{
 $('#da').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!cur)return;const D_=t.dataset;
  if(D_.gphf&&CAN()){const i=document.createElement('input');i.type='file';i.accept='.xls,.xlsx,.csv,.htm,.html,.pdf';i.onchange=()=>gphFile(i.files[0]);i.click()}
  if(D_.gpx){GPPREV=null;rpRender()}
- if(D_.gpok&&GPPREV&&CAN()){const a=GPPREV.a,old=new Map(((a.gph&&a.gph.items)||[]).map(g=>[g.k,g]));const items=GPPREV.items.map(g=>{const o=old.get(g.k);const n={k:g.k,n:g.n,lib:g.lib,v:g.v,de:g.de,df:g.df,fn:g.fn};if(o&&o.m)n.m=o.m;return n});
+ if(D_.gpok&&GPPREV&&CAN()){const a=GPPREV.a,old=new Map(((a.gph&&a.gph.items)||[]).map(g=>[g.k,g]));const items=GPPREV.items.map(g=>{const o=old.get(g.k);const n={k:g.k,n:g.n,lib:g.lib,v:g.v,de:g.de,df:g.df,fn:g.fn};if(o&&o.m){n.m=o.m;if(o.ms)n.ms=o.ms}return n});
   a.gph={at:new Date().toISOString(),by:ecWho(),file:GPPREV.file||'',items};const S=gphStats(a,items);a.com=a.com||[];a.com.push({d:new Date().toISOString(),t:`🧾 Historique GPIC importé (${GPPREV.file||'fichier'}) : ${items.length} termes, ${EC.e(S.tot)} · ${S.lk} rattachés à la commande, ${S.H} en historique`});
   GPPREV=null;ecSync(a);save();render();refreshD();rpRender();toast(`Historique GPIC importé : ${items.length} termes.`)}
  if(D_.gprm){GPRM=cur;rpRender()}if(D_.gprmx){GPRM=null;rpRender()}
  if(D_.gprm2&&CAN()){const n=gphN(cur);delete cur.gph;GPRM=null;cur.com=cur.com||[];cur.com.push({d:new Date().toISOString(),t:`🧾 Historique GPIC retiré (${n} termes)`});save();render();refreshD();rpRender()}
  if(D_.gpun&&CAN()&&gphN(cur)){D_.gpun.split('|').forEach(k=>{const g=cur.gph.items.find(x=>x.k===k);if(g)g.m='H'});save();render();refreshD();rpRender()}});
-$('#da').addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.gpl2||!cur||!CAN()||!gphN(cur)||!t.value)return;const g=cur.gph.items.find(x=>x.k===t.dataset.gpl2);if(g){g.m=t.value;save();render();refreshD();rpRender()}});
+$('#da').addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.gpl2||!cur||!CAN()||!gphN(cur)||!t.value)return;const g=cur.gph.items.find(x=>x.k===t.dataset.gpl2);if(g){g.m=t.value;{const y=echL(cur).L.find(z=>z.k===t.value);if(y&&y.t==='L')g.ms=y.s;else delete g.ms}save();render();refreshD();rpRender()}});
 /* glisser-déposer sur la fiche ouverte */
 document.addEventListener('dragover',e=>{if(!cur||!CAN()||$('#dr').hidden||!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;const z=e.target.closest&&e.target.closest('#ecb');if(!z)return;e.preventDefault();e.dataTransfer.dropEffect='copy';z.classList.add('gpdrop')});
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('#ecb');if(z&&!z.contains(e.relatedTarget))z.classList.remove('gpdrop')});
@@ -3547,6 +3564,32 @@ setInterval(()=>{if(document.hidden||!window.CLOUD||!SESS||!PL.on||RS.busy)retur
 setInterval(rsBtn,30e3);
 {const o=plBoot;plBoot=async function(){const r=await o.apply(this,arguments);clearInterval(plPT);if(window.CLOUD)plPT=setInterval(plPoll,8000);rsBtn();return r}}
 {const o=plLoad;plLoad=async function(){const r=await o.apply(this,arguments);rsBtn();return r}}
+
+/* ===== Tâches attribuées (10/12/2026) =====
+   Une tâche créée sur une loc est attribuée au chargé d'affaires de la loc (ex. loc de Rémi -> tâche de Rémi), pas à son auteur.
+   Attribution modifiable dans la fiche. Les tâches sans attribution (anciennes) suivent le CA de la loc.
+   Stockage cloud : colonne taches.attribue_a (script rentpilot_taches_attribution.sql) ; sans la colonne, tout marche mais
+   l'attribution choisie à la main n'est pas partagée (on suit alors le CA de la loc). */
+let TKA=false;
+const tkWho=(a,k)=>(k&&k.pour)||(a&&a.owner)||'';
+const tkCaf=()=>!window.CLOUD||!CAF?null:CAF==='me'?((ME&&ME.id)||''):CAF;          // '' = « sans CA »
+const tkFor=(a,k,c)=>c==='none'?!tkWho(a,k):tkWho(a,k)===c;
+function tkRowsNoCA(){const c=CAF;CAF='';try{return rows.filter(match)}finally{CAF=c}}
+/* tâches à montrer : avec un filtre chargé d'affaires, ce sont les tâches attribuées à cette personne, sur toutes les locs */
+function tkSrc(L,all){const c=tkCaf();if(c===null){const o=[];L.forEach(a=>(a.tasks||[]).forEach(k=>o.push([a,k])));return o}
+ const o=[];(all?rows:tkRowsNoCA()).forEach(a=>(a.tasks||[]).forEach(k=>{if(tkFor(a,k,c))o.push([a,k])}));return o}
+const tkKP=late=>tkSrc(vr(),true).filter(([a,k])=>!k.done&&(!late||(D(k.due)&&dd(D(k.due))<=0))).length;
+const tkNm=id=>id?(caName(id)||'?'):'';
+function tkPourH(a,x){if(!window.CLOUD)return'';const w=tkWho(a,x),by=x.by||(!x.sid&&ME?ME.full_name:'');
+ const opts=CAS().map(p=>`<option value="${esc(p.id)}" ${p.id===w?'selected':''}>${esc(p.full_name)}</option>`).join('');
+ return`<select class="tkp" data-tp="${esc(x.id)}" ${CAN()?'':'disabled'} title="Attribuée à${by?` · créée par ${esc(by)}`:''}" aria-label="Attribuée à"><option value="" ${w?'':'selected'}>— sans attribution —</option>${opts}</select>`}
+const tkWhoTag=(a,k)=>{if(!window.CLOUD)return'';const w=tkWho(a,k);return`<i class="tkw" title="Attribuée à">→ ${esc(w?tkNm(w):'sans attribution')}</i>`};
+/* nouvelle tâche (fiche ou « Tâche rapide ») : attribuée au CA de la loc, à défaut à son auteur */
+const tkNew=a=>window.CLOUD?((a&&a.owner)||(ME&&ME.id)||''):undefined;
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-tp]');if(!s||!cur||!CAN())return;const x=(cur.tasks||[]).find(k=>k.id===s.dataset.tp);if(!x)return;
+ x.pour=s.value;save();render();toast(s.value?`Tâche attribuée à ${tkNm(s.value)}.`:'Tâche sans attribution.');if(!TKA&&s.value!==(cur.owner||''))toast('⚠ Attribution enregistrée sur ce poste seulement : il faut passer le script rentpilot_taches_attribution.sql dans Supabase pour la partager.')});
+/* la colonne attribue_a existe-t-elle ? (vérifié avant le chargement, pour que les copies de référence soient cohérentes) */
+{const o=sbLoadAll;sbLoadAll=async function(){try{await sbf('/rest/v1/taches?select=attribue_a&limit=1');TKA=true}catch(e){TKA=false}return o.apply(this,arguments)}}
 
 /* ===== 01/12/2026 : litige client · changement de DN dans RentPlanner · clonage d'implantation ===== */
 
