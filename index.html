@@ -2347,7 +2347,9 @@ function echL(a){const cds=cdesOf(a),lots=cds.flatMap(c=>c.lots.map(l=>Object.as
  const TLX=ecLastTick(lg);L.forEach(x=>{let st=lg[x.k]||{};if(x.t==='L'&&lg[x.k]){if(!ecStOk(st,x,TLX)){x.orph=1;st={}}else if(!st.s&&(st.e!=null||st.f!=null||st.eAt||st.fAt))st.s=x.s}x.st=st;x.mp=(x.t!=='L'&&st.m)||x.mDef;x.m=x.mp;x.man=st.v!=null&&st.v!==''&&(x.t!=='L'||st.s===x.s)?+st.v:null;x.v=x.man??x.base});
  /* ordre chronologique : connexes aller, 1er loyer, connexes retour, puis loyers et prestations à leur date */
  {const rk={A:0,L:1,R:2,X:3};L.forEach((x,i)=>{x._i=i;x._d=(x.t==='R'?x._after:x.s)||x.mDef+'-01'});L.sort((x,y)=>x._d<y._d?-1:x._d>y._d?1:rk[x.t]-rk[y.t]||x._i-y._i)}
- if(typeof gphLink==='function'&&a.gph&&(a.gph.items||[]).length){gphLink(a,L,lg,td);const rk2={H:0,A:0,L:1,R:2,X:3};L.forEach((x,i)=>{x._i=i;if(x.t==='H')x._d=x.s||'0000'});L.sort((x,y)=>x._d<y._d?-1:x._d>y._d?1:rk2[x.t]-rk2[y.t]||x._i-y._i);
+ if(typeof gphLink==='function'&&a.gph&&(a.gph.items||[]).length){gphLink(a,L,lg,td);
+  /* 11/12/2026 : ligne rattachée à un terme GPIC -> montant GPIC (ce qui a été / sera facturé), sauf montant saisi à la main */
+  L.forEach(x=>{if(x.t!=='H'&&x.gs&&x.gs.length&&x.man==null){const g=ecR(x.gs.reduce((s,y)=>s+(+y.v||0),0));if(g){x.vc=x.v;x.v=g}}});const rk2={H:0,A:0,L:1,R:2,X:3};L.forEach((x,i)=>{x._i=i;if(x.t==='H')x._d=x.s||'0000'});L.sort((x,y)=>x._d<y._d?-1:x._d>y._d?1:rk2[x.t]-rk2[y.t]||x._i-y._i);
   let mx=0;L.forEach(x=>{const n=x.gs&&x.gs.length?Math.min(...x.gs.map(g=>g.n||0)):0;if(n){x.terl=n;mx=Math.max(mx,...x.gs.map(g=>g.n||0))}});L.forEach(x=>{if(!x.terl)x.terl=++mx})}
  else L.forEach((x,i)=>x.terl=i+1);
  /* statut : coche explicite, sinon lu dans « Enregistré / Facturé jusqu’au » (données d'avant les coches) */
@@ -2535,7 +2537,7 @@ function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{if(x.orph&&a.l
  const T=ecLastTick(a.lig);X.LL.forEach(l=>{if(!l._s0||!(l.u&&+l.dur>0))return;const pre=l.id+':L';Object.keys(a.lig).forEach(k=>{if(!k.startsWith(pre))return;const n=+k.slice(pre.length),st=a.lig[k];if(!(n>0)||!st||st.s)return;
   const s0=stepE(l._s0,l,n-1);if(ecStOk(st,{s:s0},T))st.s=s0;else{(a.ligOld=a.ligOld||{})[k+'@?']=st;delete a.lig[k]}})})}
 /* une coche retirée garde sa date d'origine (eAt0) : en recochant, on peut la reprendre au lieu d'enregistrer aujourd'hui */
-const RP_VER='11/12/2026 17h30';
+const RP_VER='11/12/2026 18h15';
 const ecNowMo=()=>ecMo(new Date().toISOString());
 function ecTick(k,kind,on,a0,opt){const a=a0||cur;ecMat(a);const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const s=a.lig[k],now=new Date().toISOString(),who=ecWho();
  let keep=opt&&opt.keep;if(on&&!s.e&&s.eAt0&&opt==null&&ecMo(s.eAt0)===ecMo(now))keep=true;const k0=keep&&s.eAt0?s.eAt0:'';
@@ -2910,7 +2912,7 @@ function gphLink(a,L,lg,td){const items=a.gph.items,byK=new Map(L.map(x=>[x.k,x]
  items.filter(g=>!XM.get(g)).forEach(g=>{const s=g.de||g.df||'';const st=lg['H:'+g.k]||{};L.push({t:'H',ht:isLoy(g)?'L':'X',gs:[g],k:'H:'+g.k,s,e:s,v:g.v,base:g.v,man:null,st,mp:(s||td).slice(0,7),mDef:(s||td).slice(0,7),l:null,c:null,_d:s||'0000'})})}
 /* repère GPIC sur une ligne de commande rattachée */
 function gphTag(x){if(!x.gs||!x.gs.length||x.t==='H')return'';const sv=ecR(x.gs.reduce((s,g)=>s+g.v,0)),fn=x.gs.map(g=>g.fn).filter(Boolean);
- return`<br><span class="sub gpt">🧾 GPIC ${x.gs.map(g=>esc(g.k)).join(' + ')}${fn.length?` · facture ${esc(fn.join(', '))}`:''}${CAN()?` <button class="ecdtb" data-gpun="${esc(x.gs.map(g=>g.k).join('|'))}" title="Détacher : le terme GPIC repasse en historique">✕</button>`:''}</span>${Math.abs(sv-x.v)>.5?`<br><span class="pill a ec2" title="Montant du terme GPIC différent du montant de la commande">GPIC ${EC.e(sv)}</span>`:''}`}
+ return`<br><span class="sub gpt">🧾 GPIC ${x.gs.map(g=>esc(g.k)).join(' + ')}${fn.length?` · facture ${esc(fn.join(', '))}`:''}${CAN()?` <button class="ecdtb" data-gpun="${esc(x.gs.map(g=>g.k).join('|'))}" title="Détacher : le terme GPIC repasse en historique">✕</button>`:''}</span>${Math.abs(sv-x.v)>.5?`<br><span class="pill a ec2" title="Montant saisi différent du montant du terme GPIC">GPIC ${EC.e(sv)}</span>`:x.vc!=null&&Math.abs(x.vc-x.v)>.5?`<br><span class="pill g ec2" title="Montant repris de GPIC. Montant prévu par la commande : ${EC.e(x.vc)}">montant GPIC · commande ${EC.e(x.vc)}</span>`:''}`}
 /* ligne d'historique GPIC (lecture seule, rattachable à la main) */
 /* rattachement manuel proposé seulement quand une ligne de commande libre est plausible :
    loyer GPIC -> loyer de la commande du même mois ; autre terme -> connexe / prestation libre à moins de 45 jours */
