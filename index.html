@@ -2546,7 +2546,7 @@ function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{if(x.orph&&a.l
  const T=ecLastTick(a.lig);X.LL.forEach(l=>{if(!l._s0||!(l.u&&+l.dur>0))return;const pre=l.id+':L';Object.keys(a.lig).forEach(k=>{if(!k.startsWith(pre))return;const n=+k.slice(pre.length),st=a.lig[k];if(!(n>0)||!st||st.s)return;
   const s0=stepE(l._s0,l,n-1);if(ecStOk(st,{s:s0},T))st.s=s0;else{(a.ligOld=a.ligOld||{})[k+'@?']=st;delete a.lig[k]}})})}
 /* une coche retirée garde sa date d'origine (eAt0) : en recochant, on peut la reprendre au lieu d'enregistrer aujourd'hui */
-const RP_VER='16/12/2026 16h30';
+const RP_VER='16/12/2026 17h00';
 const ecNowMo=()=>ecMo(new Date().toISOString());
 function ecTick(k,kind,on,a0,opt){const a=a0||cur;ecMat(a);const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const s=a.lig[k],now=new Date().toISOString(),who=ecWho();
  let keep=opt&&opt.keep;if(on&&!s.e&&s.eAt0&&opt==null&&ecMo(s.eAt0)===ecMo(now))keep=true;const k0=keep&&s.eAt0?s.eAt0:'';
@@ -2897,6 +2897,8 @@ function gphParse(R){const rows=R.rows||[],d1904=R.d1904,txt=v=>String(v==null?'
 const GPHMRE=/\b(JANVIER|FEVRIER|MARS|AVRIL|MAI|JUIN|JUILLET|AOUT|SEPTEMBRE|OCTOBRE|NOVEMBRE|DECEMBRE|JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\b/,gphMoOnly=u=>/^\s*(MOIS\s+(DE\s+|D')?)?(JANVIER|FEVRIER|MARS|AVRIL|MAI|JUIN|JUILLET|AOUT|SEPTEMBRE|OCTOBRE|NOVEMBRE|DECEMBRE|JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s*\d{0,4}\s*$/.test(u);
 function gphLoyU(u,v,LV){/* 16/12 : terme groupé du 1er mois (« TRANSPORT-GRUTAGE-MISE EN SERVICE-LOCATION 1MOIS ») = 1er loyer */
  if(/LOCATION\s*(DU\s*)?(1\s*(ER)?|PREMIER)\s*MOIS|\b1\s*(ER)?\s*MOIS\s*(DE\s*)?LOCATION/.test(u))return true;
+ /* 16/12 : terme groupé « TRANSPORT-INSTALL-MES-LOCATION CHAUDIERE 5 SEMAINES » : location + connexes dans le même terme = loyer */
+ if(/\b(LOCATION|LOYER|RENTAL|HIRE)\b/.test(u)&&!/ARMOIRE|COFFRET|BUNGALOW/.test(u)&&/TRANSPORT|INSTAL|\bMES\b|MISE EN SERVICE|GRUT|MOBILI/.test(u))return true;
  if(/ARMOIRE|COFFRET|BUNGALOW|TRANSPORT/.test(u))return false;if(/\b(LOCATION|LOYER|RENTAL|HIRE)\b/.test(u))return true;if(gphMoOnly(u))return true;
  return GPHMRE.test(u)&&!/ALLER|RETOUR|REPLI|MOBILI|INSTALL|DECONNEXION|CONNEXE|MISE EN SERVICE|GRUT|TRANSP/.test(u)&&(LV||[]).some(x=>Math.abs(x-v)<1)}
 /* rattachement (appelé par l'échéancier à chaque calcul) */
