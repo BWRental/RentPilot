@@ -2546,7 +2546,7 @@ function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{if(x.orph&&a.l
  const T=ecLastTick(a.lig);X.LL.forEach(l=>{if(!l._s0||!(l.u&&+l.dur>0))return;const pre=l.id+':L';Object.keys(a.lig).forEach(k=>{if(!k.startsWith(pre))return;const n=+k.slice(pre.length),st=a.lig[k];if(!(n>0)||!st||st.s)return;
   const s0=stepE(l._s0,l,n-1);if(ecStOk(st,{s:s0},T))st.s=s0;else{(a.ligOld=a.ligOld||{})[k+'@?']=st;delete a.lig[k]}})})}
 /* une coche retirée garde sa date d'origine (eAt0) : en recochant, on peut la reprendre au lieu d'enregistrer aujourd'hui */
-const RP_VER='16/12/2026 17h00';
+const RP_VER='17/12/2026 11h15';
 const ecNowMo=()=>ecMo(new Date().toISOString());
 function ecTick(k,kind,on,a0,opt){const a=a0||cur;ecMat(a);const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const s=a.lig[k],now=new Date().toISOString(),who=ecWho();
  let keep=opt&&opt.keep;if(on&&!s.e&&s.eAt0&&opt==null&&ecMo(s.eAt0)===ecMo(now))keep=true;const k0=keep&&s.eAt0?s.eAt0:'';
@@ -3035,13 +3035,15 @@ async function fmLoad(m,gen=true){FMC.m=m;FMC.err='';try{let d=await fmRead(m);
  catch(e){FMC.ok=false;FMC.camp=null;FMC.lig=[];FMC.err=/campagne/i.test(e.message||'')||e.status===404?'Les tables de la campagne n’existent pas encore dans Supabase : un administrateur doit exécuter le script SQL « campagne-fin-de-mois.sql ».':(e.message||String(e))}}
 /* état vivant d'une ligne : lu dans l'échéancier (coches) */
 function fmLive(r,C){const a=rows.find(x=>fmKey(x)===r.affaire_id);if(!a)return{r,a:null,st:r.statut==='exclu'?'exclu':'a_enregistrer',v:+r.montant||0,blq:'Location supprimée : à exclure avec un motif',hide:false};
- if(!C.has(a))C.set(a,(a.cdes||[]).length?echL(a):null);const X=C.get(a);
+ if(!C.has(a)){let X0=null;try{X0=(a.cdes||[]).length?echL(a):null}catch(e){console.error('Campagne : échéancier illisible',a.loc,e);X0={L:[],err:['échéancier illisible ('+(e.message||e)+')']}}C.set(a,X0)}const X=C.get(a);
  if(r.terme==='SANS-CDE'||r.terme==='ERR'){const res=r.terme==='SANS-CDE'?!!X:!!X&&!X.err.length;return{r,a,st:r.statut==='exclu'?'exclu':'a_enregistrer',v:+a.loyer||+r.montant||0,blq:r.bloque||'',hide:res&&r.statut!=='exclu'}}
  const x=X&&X.L.find(y=>y.k===r.terme);if(r.statut==='exclu'&&!(x&&x.en&&x.me>r.mois))return{r,a,x,st:'exclu',v:x?x.v:+r.montant||0,blq:'',hide:false};
  if(!x)return{r,a,st:'a_enregistrer',v:+r.montant||0,blq:'Ligne absente de l’échéancier (commande modifiée) : à exclure avec un motif',hide:false};
  if(x.en&&x.me!==r.mois)return{r,a,x,st:'reporte',v:x.v,blq:'',hide:x.me<r.mois};
  return{r,a,x,st:x.f?'facture':x.en?'enregistre':'a_enregistrer',v:x.v,blq:x.hors?'Commande client échue':'',hide:false}}
 function fmRows(){const C=new Map();return FMC.lig.map(r=>fmLive(r,C)).filter(o=>!o.hide)}
+/* 17/12/2026 : une erreur d'affichage ne bloque plus la page sur « Chargement de la campagne… » : elle est affichée */
+{const o=fmRender;fmRender=function(){try{return o.apply(this,arguments)}catch(e){console.error('Campagne',e);const f=$('#fmr');const t=`<section class="pn"><p class="ecw">⚠ La campagne n’a pas pu s’afficher : ${esc(e.message||String(e))}. Envoie une capture de ce message (et de la console F12) à l’administrateur.</p></section>`;if(f)f.innerHTML=t;else $('#da').insertAdjacentHTML('beforeend',t)}}}
 const fmMine=o=>!fmCloud()||!ME||(o.a&&o.a.owner===ME.id);
 /* une coche (campagne ou échéancier) → statut de la ligne de campagne */
 function fmMark(a,k){const id=fmKey(a);if(!id)return;const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const st=x.f?'facture':x.en?'enregistre':'a_enregistrer',now=new Date().toISOString();
@@ -3072,7 +3074,7 @@ function fmRender(){if($('#dr').hidden)return;const m=FMC.m,cl=FMC.camp&&FMC.cam
   const btn=o.st==='a_enregistrer'&&x&&!o.blq?`${e0?`<button class="btn sm" data-fmo="${r.id}" ${ro?'disabled':''} title="Ce terme avait été enregistré puis décoché">↺ Remettre ${x.st.eImp0?'en '+ecMs(e0.slice(0,7)):'au '+frL(e0)}</button> `:''}<button class="btn sm p" data-fme="${r.id}" ${ro?'disabled':''}>✓ Enregistré</button>`:o.st==='enregistre'&&x&&ecDue(x)?`<button class="btn sm" data-fmf="${r.id}" ${ro?'disabled':''}>Facturé</button>`:o.st==='enregistre'&&x?`<span class="sub" title="À facturer dès le début de la période (ou la réalisation)">facturable le ${EC.f(x.due)}</span>`:'';
   const exb=o.st==='exclu'?`<button class="btn sm" data-fmr="${r.id}" ${ro?'disabled':''}>Rétablir</button>`:o.st==='a_enregistrer'?`<button class="btn sm" data-fmx="${r.id}" ${ro?'disabled':''}>Exclure</button>`:'';
   return`<tr class="${o.blq&&o.st==='a_enregistrer'?'fmblq':''}"><td>${a?`<a href="#" data-gzo="${esc(a.id)}"><b>${esc(a.loc||'Sans n°')}</b></a><br><span class="sub">${esc(a.client||'')}</span>`:'<b>Location supprimée</b>'}</td>
-  <td>${fmCloud()&&a&&a.owner?esc(caName(a.owner)):'<span class="sub">—</span>'}</td><td>${esc(x?fmLab(x):r.libelle||'')}${o.blq&&o.st==='a_enregistrer'?`<br><span class="pill r ec2">⛔ ${esc(o.blq)}</span>`:''}${o.st==='exclu'&&r.motif?`<br><span class="sub">Motif : ${esc(r.motif)}</span>`:''}${x&&!x.en&&x.mp<FMC.m?`<br><span class="pill a ec2">en retard : prévu en ${ecMs(x.mp)}</span>`:''}${x&&x.en&&x.mp!==x.me&&o.st!=='reporte'?`<br><span class="sub">prévu ${ecMs(x.mp)}</span>`:''}${x?`<br><span class="sub">TERL${x.terl} · cde ${esc(x.c.num||'?')}</span>`:''}</td>
+  <td>${fmCloud()&&a&&a.owner?esc(caName(a.owner)):'<span class="sub">—</span>'}</td><td>${esc(x?fmLab(x):r.libelle||'')}${o.blq&&o.st==='a_enregistrer'?`<br><span class="pill r ec2">⛔ ${esc(o.blq)}</span>`:''}${o.st==='exclu'&&r.motif?`<br><span class="sub">Motif : ${esc(r.motif)}</span>`:''}${x&&!x.en&&x.mp<FMC.m?`<br><span class="pill a ec2">en retard : prévu en ${ecMs(x.mp)}</span>`:''}${x&&x.en&&x.mp!==x.me&&o.st!=='reporte'?`<br><span class="sub">prévu ${ecMs(x.mp)}</span>`:''}${x?`<br><span class="sub">${x.t==='H'?'historique GPIC'+(x.gs&&x.gs[0]&&x.gs[0].k?' · '+esc(x.gs[0].k):''):`TERL${x.terl||'?'} · cde ${esc((x.c&&x.c.num)||'?')}`}</span>`:''}</td>
   <td class="fmv">${EC.e(o.v)}</td><td><span class="pill ${sc}">${sl}</span>${r.maj_par_nom&&o.st!=='a_enregistrer'?`<br><span class="sub">${esc(r.maj_par_nom)}${r.maj_le?' · '+frL(r.maj_le.slice(0,10)):''}</span>`:''}</td><td class="fmact">${btn} ${exb}</td></tr>
   ${FMC.ex===r.id?`<tr class="fmexr"><td colspan="6"><label>Motif d’exclusion (obligatoire)<input id="fm-mo" placeholder="ex. Location annulée, facturée sur une autre loc, geste commercial…"></label><button class="btn p" data-fmxok="${r.id}">Exclure la ligne</button><button class="btn" data-fmxno="1">Annuler</button></td></tr>`:''}`};
  const tb=(L,t,emp)=>`<section class="pn"><h4>${t} (${L.length})</h4>${L.length?`<div class="tw"><table class="ectb fmtab"><thead><tr><th>Location</th><th>CA</th><th>Ligne</th><th>Montant</th><th>Statut</th><th></th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>`:`<p class="sub">${emp}</p>`}</section>`;
