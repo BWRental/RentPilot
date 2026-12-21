@@ -632,7 +632,7 @@ const ST=['Attente livraison','Location en cours','Location terminée','Location
 const SC={'Attente livraison':'var(--in)','Location en cours':'var(--ok)','Location terminée':'var(--wa)','Location clôturée':'var(--gy)'};
 function flags(a){const f=[],P=(l,t,k)=>f.push([l,t,k]),en=a.statut==='Location en cours',te=a.statut==='Location terminée';
  const dl=D(a.livDate);if(a.statut==='Attente livraison'&&dl){const n=dd(dl);if(n<0)P('r',`Livraison dépassée (${-n} j)`,'liv');else if(n<=14)P('b',n?`Livraison J-${n}`:'Livraison aujourd’hui','liv')}
- const c=D(a.finCmde);if(en&&c){const n=dd(c);if(n<0)P('r',`Commande échue depuis ${-n} j`,'po');else if(n<=30)P('a',`Commande finit dans ${n} j`,'po')}
+ const c=D(a.finCmde);if(en&&c&&!(a.finCmde===ecD(a.facFin)||a.finCmde===ecD(a.retour))){const n=dd(c);if(n<0)P('r',`Commande échue depuis ${-n} j`,'po');else if(n<=30)P('a',`Commande finit dans ${n} j`,'po')}
  if(en||te){const e=D(a.finEnreg),fa=D(a.finFac);
   if(fa&&dd(fa)<-31)P('r',`Retard facturation ${-dd(fa)} j`,'late');else if(e&&dd(e)<-31)P('r',`Retard enregistrement ${-dd(e)} j`,'late');
   else if(e&&fa&&fa<e)P('a','Enregistré, pas facturé','late');else if(e&&!a.finFac)P('a','Facturation non démarrée','late')}
@@ -725,7 +725,7 @@ function sumH(a){const f=flags(a),dl=D(a.livDate),rt=D(a.retour),rel=d=>{const n
  ${T('Retour'+(typeof plRetOK==='function'&&plRetOK(a)?' <i class="plok" style="font-style:normal;font-size:12px;text-transform:none" title="Retour confirmé dans RentPlanner">✓ confirmé</i>':''),esc(rt?fr(a.retour):'À planifier'),esc([a.retHeure&&('à '+a.retHeure.replace(':00','h')),rt&&rel(rt)].filter(Boolean).join(' · ')),'var(--wa)')}
  ${T('Facturation',esc(a.statutFac||'—'),'',['A facturer','Attente paiement factures'].includes(a.statutFac)?'var(--wa)':a.statutFac==='Payée'?'var(--ok)':'var(--ln)')}${T('Loyer',a.loyer?esc(a.loyer.toLocaleString('fr-FR'))+' €':'—','','var(--ok)')}</div>`}
 function facH(a){const n=[],c=D(a.finCmde),e=D(a.finEnreg),fa=D(a.finFac);
- if(c)n.push(dd(c)>=0?`Commande client${mn(a,'finCmde')?' ('+mn(a,'finCmde')+')':''} valable encore ${dd(c)} j (jusqu’au ${frL(a.finCmde)})`:`Commande client${mn(a,'finCmde')?' ('+mn(a,'finCmde')+')':''} échue depuis ${-dd(c)} j (${frL(a.finCmde)})`);else if(a.finCmde==='OPEN')n.push('Commande client sans échéance');else if(a.finCmde)n.push('Commande client : '+a.finCmde);
+ if(c&&(a.finCmde===ecD(a.facFin)||a.finCmde===ecD(a.retour)))n.push(dd(c)>=0?`Commande client jusqu’à la fin de la location (${frL(a.finCmde)})`:`Commande client terminée avec la location le ${frL(a.finCmde)}`);else if(c)n.push(dd(c)>=0?`Commande client${mn(a,'finCmde')?' ('+mn(a,'finCmde')+')':''} valable encore ${dd(c)} j (jusqu’au ${frL(a.finCmde)})`:`Commande client${mn(a,'finCmde')?' ('+mn(a,'finCmde')+')':''} échue depuis ${-dd(c)} j (${frL(a.finCmde)})`);else if(a.finCmde==='OPEN')n.push('Commande client sans échéance');else if(a.finCmde)n.push('Commande client : '+a.finCmde);
  if(e&&fa&&fa<e)n.push(`Enregistré mais non facturé du ${frL(a.finFac)} au ${frL(a.finEnreg)}`);
  if(c&&e&&e<c)n.push(`Reste à enregistrer : ${frL(a.finEnreg)} → ${frL(a.finCmde)}`);
  return `<div class="bf">${bar('Cmde client',a.finCmde,'b',ff(a,'finCmde'))}${bar('Enregistré',a.finEnreg,'a',ff(a,'finEnreg'))}${bar('Facturé',a.finFac,'ok',ff(a,'finFac'))}</div><p class="sub">Trait noir = aujourd’hui · échelle : 4 mois passés → 11 mois à venir</p>${n.map(x=>`<p class="note">• ${esc(x)}</p>`).join('')}`}
@@ -2385,7 +2385,7 @@ function echL(a){const cds=cdesOf(a),lots=cds.flatMap(c=>c.lots.map(l=>Object.as
 /* coches → « Enregistré / Facturé jusqu’au » ; lots → loyer, périodicité, fin de commande, prestations de « Livraison et retour », clôture */
 const LRMAP=[['transp',['transpA']],['grutage',['grutA']],['install',['instal']],['cms',['cms']],['decon',['repli','decoE']],['grutR',['grutR']],['transpR',['transpR']]];
 function ecVals(a){const X=echL(a);if(!X.cds.length)return null;const mx=k=>X.L.filter(x=>x.t==='L'&&x[k]).reduce((m,x)=>x.e>m?x.e:m,''),v={finEnreg:mx('en')||'',finFac:mx('f')||''};
- if(X.LL.length){const td=EC.td(),cu=X.LL.filter(l=>(l._s0||l.debut)<=td).pop()||X.LL[0];if(+cu.loyer)v.loyer=+cu.loyer;v.per=perLab(cu);v.finCmde=X.LL[X.LL.length-1]._fin||'OPEN'}
+ if(X.LL.length){const td=EC.td(),cu=X.LL.filter(l=>(l._s0||l.debut)<=td).pop()||X.LL[0];if(+cu.loyer)v.loyer=+cu.loyer;v.per=perLab(cu);v.finCmde=X.LL[X.LL.length-1]._fin||ecD(a.facFin)||ecD(a.retour)||'OPEN'}/* 21/12 : lot sans nombre de termes -> fin de facturation ou retour */
  if(X.PL.length)LRMAP.forEach(([f,ks])=>{v[f]=X.PL.some(l=>ks.some(k=>(l.pA||[]).includes(k)||(l.pR||[]).includes(k)))?'BW':'CLIENT'});
  if(X.L.length){const ok=X.L.every(x=>x.f);v.cloRf=ok&&TERM(a)?(X.L.map(x=>(x.st.fAt||'').slice(0,10)).filter(Boolean).sort().pop()||EC.td()):''}
  return v}
@@ -2546,7 +2546,7 @@ function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{if(x.orph&&a.l
  const T=ecLastTick(a.lig);X.LL.forEach(l=>{if(!l._s0||!(l.u&&+l.dur>0))return;const pre=l.id+':L';Object.keys(a.lig).forEach(k=>{if(!k.startsWith(pre))return;const n=+k.slice(pre.length),st=a.lig[k];if(!(n>0)||!st||st.s)return;
   const s0=stepE(l._s0,l,n-1);if(ecStOk(st,{s:s0},T))st.s=s0;else{(a.ligOld=a.ligOld||{})[k+'@?']=st;delete a.lig[k]}})})}
 /* une coche retirée garde sa date d'origine (eAt0) : en recochant, on peut la reprendre au lieu d'enregistrer aujourd'hui */
-const RP_VER='17/12/2026 11h15';
+const RP_VER='21/12/2026 12h00';
 const ecNowMo=()=>ecMo(new Date().toISOString());
 function ecTick(k,kind,on,a0,opt){const a=a0||cur;ecMat(a);const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const s=a.lig[k],now=new Date().toISOString(),who=ecWho();
  let keep=opt&&opt.keep;if(on&&!s.e&&s.eAt0&&opt==null&&ecMo(s.eAt0)===ecMo(now))keep=true;const k0=keep&&s.eAt0?s.eAt0:'';
@@ -3007,10 +3007,10 @@ const FM_OFF=['Location clôturée','Annulée'];
 const fmLab=x=>ecDes(x);
 function fmActive(a,st,en){const l=ecD(a.livDate),r=ecD(a.retour);return!!l&&l<=en&&(!r||r>=st)&&!FM_OFF.includes(a.statut)}
 function fmCalc(m){const st=m+'-01',en=EC.me(st),out=[];
- rows.forEach(a=>{const id=fmKey(a);if(!id)return;if(a.litige&&a.litige.on)return;/* litige client : hors campagne */
+ rows.forEach(a=>{const id=fmKey(a);if(!id)return;if(a.litige&&a.litige.on)return;try{/* litige client : hors campagne */
   if((a.cdes||[]).length){const X=echL(a);X.L.filter(x=>x.en?x.me===m:x.mp<=m).forEach(x=>out.push({a,id,x,terme:x.k,libelle:fmLab(x),du:x.s||null,au:x.t==='L'?x.e:(x.s||null),montant:x.v,bloque:x.hors?'Commande client échue':''}));
    if(X.err.length&&fmActive(a,st,en))out.push({a,id,terme:'ERR',libelle:'Échéancier incomplet',du:null,au:null,montant:+a.loyer||0,bloque:'À compléter : '+X.err.join(', ')})}
-  else if(fmActive(a,st,en))out.push({a,id,terme:'SANS-CDE',libelle:'Commande client à saisir',du:null,au:null,montant:+a.loyer||0,bloque:['Commande client manquante',+a.loyer?'':'loyer manquant',a.per?'':'périodicité manquante'].filter(Boolean).join(' · ')})});
+  else if(fmActive(a,st,en))out.push({a,id,terme:'SANS-CDE',libelle:'Commande client à saisir',du:null,au:null,montant:+a.loyer||0,bloque:['Commande client manquante',+a.loyer?'':'loyer manquant',a.per?'':'périodicité manquante'].filter(Boolean).join(' · ')})}catch(e){console.error('Campagne : échéancier illisible',a.loc,e);out.push({a,id,terme:'ERR',libelle:'Échéancier illisible',du:null,au:null,montant:+a.loyer||0,bloque:'Erreur de calcul : '+(e.message||e)})}});
  return out}
 /* --- stockage : Supabase (cloud) ou navigateur (local) --- */
 const FMLS={get(){try{return JSON.parse(LS('rp-fm')||'{}')}catch(e){return{}}},put(o){LS('rp-fm',JSON.stringify(o))}};
@@ -3027,10 +3027,13 @@ async function fmPatch(q,patch){patch={...patch,maj_le:new Date().toISOString(),
 async function fmClose(m){const p={close_le:new Date().toISOString(),close_par_nom:ecWho()||null};if(fmCloud())await sbf(`/rest/v1/campagnes?mois=eq.${m}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(p)});
  else{const o=FMLS.get();if(o.c&&o.c[m])Object.assign(o.c[m],p);FMLS.put(o)}}
 /* ouverture / mise à jour d'une campagne : crée la campagne et ajoute les lignes manquantes (sans doublon) */
-async function fmLoad(m,gen=true){FMC.m=m;FMC.err='';try{let d=await fmRead(m);
-  if(gen&&CAN()&&!(d.camp&&d.camp.close_le)){if(!d.camp)await fmOpenCamp(m);const have=new Set(d.lig.map(r=>r.affaire_id+'|'+r.terme));
+/* 18/12/2026 : étapes du chargement affichées, et secours si une étape ne répond pas */
+function fmStep(t){FMC.step=t;const p=$('#fmload');if(p)p.textContent='Chargement de la campagne… ('+t+')'}
+const fmYield=()=>new Promise(r=>setTimeout(r,30));
+async function fmLoad(m,gen=true){FMC.m=m;FMC.err='';try{fmStep('lecture des lignes dans Supabase');let d=await fmRead(m);
+  if(gen&&CAN()&&!(d.camp&&d.camp.close_le)){if(!d.camp){fmStep('ouverture de la campagne');await fmOpenCamp(m)}fmStep('calcul des échéanciers');await fmYield();const have=new Set(d.lig.map(r=>r.affaire_id+'|'+r.terme));
    const nw=fmCalc(m).filter(c=>!have.has(c.id+'|'+c.terme)).map(c=>({mois:m,affaire_id:c.id,terme:c.terme,libelle:c.libelle,periode_du:c.du,periode_au:c.au,montant:ecR(c.montant||0),bloque:c.bloque||null,statut:c.x&&c.x.en?(c.x.f?'facture':'enregistre'):'a_enregistrer',enregistre_le:c.x&&c.x.en&&c.x.st.eAt||null,facture_le:c.x&&c.x.f&&c.x.st.fAt||null}));
-   if(nw.length||!d.camp){await fmAdd(nw);d=await fmRead(m)}}
+   if(nw.length||!d.camp){fmStep('création de '+nw.length+' ligne'+(nw.length>1?'s':''));await fmAdd(nw);fmStep('relecture');d=await fmRead(m)}}
   FMC.camp=d.camp;FMC.lig=d.lig;FMC.ok=true}
  catch(e){FMC.ok=false;FMC.camp=null;FMC.lig=[];FMC.err=/campagne/i.test(e.message||'')||e.status===404?'Les tables de la campagne n’existent pas encore dans Supabase : un administrateur doit exécuter le script SQL « campagne-fin-de-mois.sql ».':(e.message||String(e))}}
 /* état vivant d'une ligne : lu dans l'échéancier (coches) */
@@ -3038,7 +3041,8 @@ function fmLive(r,C){const a=rows.find(x=>fmKey(x)===r.affaire_id);if(!a)return{
  if(!C.has(a)){let X0=null;try{X0=(a.cdes||[]).length?echL(a):null}catch(e){console.error('Campagne : échéancier illisible',a.loc,e);X0={L:[],err:['échéancier illisible ('+(e.message||e)+')']}}C.set(a,X0)}const X=C.get(a);
  if(r.terme==='SANS-CDE'||r.terme==='ERR'){const res=r.terme==='SANS-CDE'?!!X:!!X&&!X.err.length;return{r,a,st:r.statut==='exclu'?'exclu':'a_enregistrer',v:+a.loyer||+r.montant||0,blq:r.bloque||'',hide:res&&r.statut!=='exclu'}}
  const x=X&&X.L.find(y=>y.k===r.terme);if(r.statut==='exclu'&&!(x&&x.en&&x.me>r.mois))return{r,a,x,st:'exclu',v:x?x.v:+r.montant||0,blq:'',hide:false};
- if(!x)return{r,a,st:'a_enregistrer',v:+r.montant||0,blq:'Ligne absente de l’échéancier (commande modifiée) : à exclure avec un motif',hide:false};
+ if(!x)return{r,a,st:'a_enregistrer',v:+r.montant||0,blq:'Ligne absente de l’échéancier (commande modifiée) : à exclure avec un motif',hide:r.statut==='a_enregistrer'&&!!X&&!(X.err||[]).length};
+ if(!x.en&&x.mp>r.mois&&r.statut==='a_enregistrer')return{r,a,x,st:'reporte',v:x.v,blq:'',hide:true};/* 21/12 : terme repoussé à un mois suivant */
  if(x.en&&x.me!==r.mois)return{r,a,x,st:'reporte',v:x.v,blq:'',hide:x.me<r.mois};
  return{r,a,x,st:x.f?'facture':x.en?'enregistre':'a_enregistrer',v:x.v,blq:x.hors?'Commande client échue':'',hide:false}}
 function fmRows(){const C=new Map();return FMC.lig.map(r=>fmLive(r,C)).filter(o=>!o.hide)}
@@ -3051,15 +3055,21 @@ function fmMark(a,k){const id=fmKey(a);if(!id)return;const X=echL(a),x=X.L.find(
  const q={affaire_id:id,terme:k,statut:'exclu'};if(x.en)q.mois=x.me;fmPatch(q,p).catch(()=>{});FMC.lig.forEach(r=>{if(r.affaire_id===id&&r.terme===k&&r.statut!=='exclu'&&(!x.en||r.mois===x.me))Object.assign(r,p)});fmBanSoon()}
 /* --- page Campagne --- */
 async function fmOpen(m){cur=null;const d=$('#dr');d.classList.add('full');d.hidden=false;d.scrollTop=0;FMC.ex=null;if(fmCloud()&&ME&&FMC.all===undefined)FMC.all=false;
- m=m||EC.td().slice(0,7);FMC.ok=false;FMC.m=m;fmRender();await fmLoad(m);try{FMC.months=await fmMonths()}catch(e){FMC.months=[]}fmRender();fmBan()}
+ m=m||EC.td().slice(0,7);FMC.ok=false;FMC.m=m;FMC.step='';fmRender();{const t0=Date.now(),wd=setInterval(()=>{if(FMC.ok||FMC.err||FMC.m!==m||$('#dr').hidden){clearInterval(wd);return}const e=$('#fmslow');if(e&&!e.dataset.on&&Date.now()-t0>15e3){e.dataset.on=1;
+  e.innerHTML=`<p class="ecw">⏳ Le chargement est bloqué à l’étape « ${esc(FMC.step||'?')} » depuis plus de 15 s. <button class="btn" data-fmnogen="${m}">Ouvrir sans recalculer les lignes</button></p>`}},1000)}await fmLoad(m);try{FMC.months=await fmMonths()}catch(e){FMC.months=[]}fmRender();fmBan()}
 const fmOn=()=>!!$('#fmr')&&!$('#dr').hidden;
+/* 21/12/2026 : la campagne ouverte se met à jour quand un collègue modifie une loc (relecture Supabase) */
+{const o=sbPoll;const sig=()=>{try{return fmRows().map(x=>x.r.id+':'+x.st+':'+x.v).join('|')}catch(e){return''}};sbPoll=async function(){const b=FMC.ok&&fmOn()?sig():null;const r=await o.apply(this,arguments);try{if(b!==null&&FMC.ok&&fmOn()&&FMC.ex==null&&sig()!==b){const d=$('#dr'),y=d.scrollTop;fmRender();d.scrollTop=y}if(FMC.ok)fmBan()}catch(e){console.error(e)}return r}}
+
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fmnogen]');if(!b)return;const m=b.dataset.fmnogen;b.disabled=true;FMC.step='lecture seule';fmLoad(m,false).then(async()=>{try{FMC.months=await fmMonths()}catch(x){FMC.months=[]}fmRender();fmBan()})});
+
 const FMST={a_enregistrer:['À enregistrer','r'],enregistre:['Enregistré','ok'],facture:['Facturé','ok'],exclu:['Exclu','g'],reporte:['Enregistré un autre mois','g']};
 function fmRender(){if($('#dr').hidden)return;const m=FMC.m,cl=FMC.camp&&FMC.camp.close_le,lim=fmLimite(m),j=fmJours(m),me=fmCloud()&&ME;
  const ms=[...new Set([EC.td().slice(0,7),fmMoisPrec(EC.td().slice(0,7)),...(FMC.months||[]).map(x=>x.mois),m])].sort().reverse();
  let h=`<div class="fh" id="fh" style="--sc:var(--ink)"><div><span class="fl1">Enregistrement du chiffre</span><h2>📅 Campagne de fin de mois</h2><p class="sub">Date limite : ${esc(new Date(EC.n(lim)*864e5).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}))} (dernier jour ouvré)${cl?` · <b>mois clos le ${frL(FMC.camp.close_le.slice(0,10))}${FMC.camp.close_par_nom?' par '+esc(FMC.camp.close_par_nom):''}</b>`:''}</p></div>
  <div class="fr"><select id="fm-m" aria-label="Mois">${ms.map(x=>`<option value="${x}" ${x===m?'selected':''}>${EC.mois(x)}</option>`).join('')}</select><button class="btn" id="cl">✕ Fermer</button></div></div><div id="fmr">`;
  if(FMC.err)return $('#da').innerHTML=h+`<section class="pn"><p class="ecw">⚠ ${esc(FMC.err)}</p></section></div>`;
- if(!FMC.ok)return $('#da').innerHTML=h+'<p class="sub">Chargement de la campagne…</p></div>';
+ if(!FMC.ok)return $('#da').innerHTML=h+`<p class="sub" id="fmload">Chargement de la campagne…${FMC.step?' ('+esc(FMC.step)+')':''}</p><p class="sub" style="font-size:11px">RentPilot version ${esc(typeof RP_VER!=='undefined'?RP_VER:'?')}</p><div id="fmslow"></div></div>`;
  const R=fmRows(),V=R.filter(o=>FMC.all||fmMine(o)),act=o=>o.st!=='exclu'&&o.st!=='reporte',enr=o=>o.st==='enregistre'||o.st==='facture',sm=(L,f)=>L.filter(f).reduce((s,o)=>s+o.v,0);
  const tE=sm(V,enr),tR=sm(V,o=>o.st==='a_enregistrer'),pc=tE+tR?Math.round(tE/(tE+tR)*100):100,restAll=R.filter(o=>o.st==='a_enregistrer');
  h+=fmBanH(m,R,true);{const LT=rows.filter(a=>a.litige&&a.litige.on&&fmKey(a));if(LT.length)h+=`<div class="litban">⚖ ${LT.length} loc${LT.length>1?'s':''} en litige client hors campagne : ${LT.map(a=>esc(a.loc||'')).join(', ')}</div>`}
@@ -3746,8 +3756,8 @@ const GIFT=(c='#d63a2f')=>`<svg viewBox="0 0 64 110" width="64" height="110" ari
 const SPLAT=`<svg viewBox="0 0 70 60"><path d="M35 8 q6 10 14 4 q2 10 12 10 q-6 8 2 14 q-10 2-8 12 q-10-4-14 4 q-6-8-14-4 q2-10-8-12 q8-6 2-14 q10 0 12-10 q8 6 12-4z" fill="#fff" stroke="#c4d3e2" stroke-width="1.5"/><circle cx="8" cy="12" r="3" fill="#fff"/><circle cx="62" cy="50" r="2.6" fill="#fff"/><circle cx="58" cy="8" r="2" fill="#fff"/></svg>`;
 
 /* ---------- sons (synthétisés, aucun fichier) : grelots et Jingle Bells (air de 1857, domaine public) ---------- */
-let AC=null,MG=null,NB=null;const sonOn=()=>ls('rp-xmas-son')!=='off';
-function audio(){if(AC)return AC;try{AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.32;MG.connect(AC.destination);
+let AC=null,MG=null,NB=null;const sonOn=()=>false;/* 18/12/2026 : sons désactivés pour tout le monde (thème de Noël et jeu) */
+function audio(){return null;if(AC)return AC;try{AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.32;MG.connect(AC.destination);
  NB=AC.createBuffer(1,AC.sampleRate*.25,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){AC=null}return AC}
 function ding(t,f,v=.12,dec=.35){const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain();o.type='sine';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2.76;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+dec);const g2=AC.createGain();g2.gain.value=.35;o.connect(g);o2.connect(g2);g2.connect(g);g.connect(MG);o.start(t);o2.start(t);o.stop(t+dec+.05);o2.stop(t+dec+.05)}
@@ -3899,7 +3909,7 @@ function buildTools(){tools=el('div',{id:'xm-tools'},D.body);panel=el('div',{id:
  <div class="xm-seg" role="group" aria-label="Outil"><button type="button" data-xm="pelle" aria-pressed="true"><span>🪣</span>Pelle</button><button type="button" data-xm="boule" aria-pressed="false"><span>⚪</span>Boule</button><button type="button" data-xm="bonhomme" aria-pressed="false"><span>⛄</span>Bonhomme</button></div>
  <div class="xm-stock" title="Neige ramassée à la pelle">❄ Stock <i><b id="xm-sb" style="width:0%"></b></i><span id="xm-sv">0 kg</span></div>
  <p class="xm-hint" id="xm-hint">Pelle : glisse la souris dans la neige en bas de l’écran pour la ramasser.</p>
- <div class="xm-row"><button type="button" id="xm-sonb">🔔 Son : oui</button><button type="button" id="xm-snowb">❄ Neige : oui</button><button type="button" id="xm-off">Désactiver</button></div>`;
+ <div class="xm-row"><button type="button" id="xm-snowb">❄ Neige : oui</button><button type="button" id="xm-off">Désactiver</button></div>`;
  fab=el('button',{id:'xm-fab',type:'button',textContent:'⛄',title:'Atelier neige'},tools);fab.setAttribute('aria-expanded','false');fab.setAttribute('aria-controls','xm-panel');
  fab.onclick=()=>{panel.hidden=!panel.hidden;fab.setAttribute('aria-expanded',String(!panel.hidden))};
  panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.xm){mode=b.dataset.xm;panel.querySelectorAll('[data-xm]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
@@ -3907,7 +3917,7 @@ function buildTools(){tools=el('div',{id:'xm-tools'},D.body);panel=el('div',{id:
   if(b.id==='xm-snowb'){const s=ls('rp-xmas-snow')==='off';ls('rp-xmas-snow',s?'on':'off');b.textContent='❄ Neige : '+(s?'oui':'non')}
   if(b.id==='xm-sonb'){const s=!sonOn();ls('rp-xmas-son',s?'on':'off');b.textContent='🔔 Son : '+(s?'oui':'non');if(s){unlock();setTimeout(()=>sfx('grelot'),80)}}
   if(b.id==='xm-off')setOn(false)});
- if(ls('rp-xmas-snow')==='off')panel.querySelector('#xm-snowb').textContent='❄ Neige : non';if(!sonOn())panel.querySelector('#xm-sonb').textContent='🔔 Son : non'}
+ if(ls('rp-xmas-snow')==='off')panel.querySelector('#xm-snowb').textContent='❄ Neige : non';}
 function hint(t){const h=D.getElementById('xm-hint');if(h)h.textContent=t;if(panel&&panel.hidden){panel.hidden=false;fab.setAttribute('aria-expanded','true')}}
 function updStock(){const b=D.getElementById('xm-sb'),v=D.getElementById('xm-sv');if(b)b.style.width=Math.min(100,stock/2)+'%';if(v)v.textContent=Math.floor(stock)+' kg'}
 
