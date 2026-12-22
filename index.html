@@ -2124,7 +2124,12 @@ function plAreaSync(){if(!PL.on)return;let n=0;rows.forEach(a=>{const p=plProj(a
 /* fiche créée en n° provisoire (LOCXXXXX / LOC00000) : dès que le projet RentPlanner lié a son vrai n°, la fiche le reprend (08/12/2026) */
 function plPhSync(){if(!PL.on||typeof CAN!=='function'||!CAN())return 0;let n=0;rows.forEach(a=>{if(!a.plid||!plIsPh(a.loc))return;const p=PL.P.get(a.plid),v=p&&plNorm(p.name)&&plLab(p.name);if(!v||v===a.loc)return;
  const o=a.loc;a.loc=v;a.com=a.com||[];a.com.push({d:new Date().toISOString(),t:`🔢 N° de location attribué dans RentPlanner : ${o} → ${v}.`});n++});if(n){save();toast(`N° de location repris de RentPlanner sur ${n} fiche${n>1?'s':''}.`)}return n}
-{const l0=plLoad;plLoad=async function(){const r=await l0.apply(this,arguments);try{plAreaSync()}catch(e){console.error(e)}try{plPhSync()}catch(e){console.error(e)}try{plFixContact()}catch(e){console.error(e)}return r}}
+/* 22/12/2026 : chaudière principale (modèle · TF de l'en-tête, des cartes, des exports) reprise de RentPlanner pour une loc liée */
+function plMainBoil(p){if(!p||typeof plRows!=='function')return null;const R=plRows(p).filter(x=>x.as&&!(x.workshop_return||x.transfer_to_next)&&!(typeof eqNoGp==='function'&&eqNoGp(x))).filter(x=>{const d=typeof eqTy==='function'?eqTy(x.as.type):null;return(d&&d[0]===1)||(typeof plMainRk==='function'&&plMainRk(x.as.name)<9)});
+ R.sort((x,y)=>(typeof plMainRk==='function'?plMainRk(x.as.name)-plMainRk(y.as.name):0)||String(x.as.name).localeCompare(String(y.as.name)));return R[0]||null}
+function plTfSync(){if(!PL.on||typeof CAN!=='function'||!CAN())return 0;let n=0;rows.forEach(a=>{const p=plProj(a),x=plMainBoil(p);if(!x)return;const tf=String(x.as.name||'').trim(),md=String(x.as.model||'').trim();if(!tf||(tf===String(a.tf||'').trim()&&(!md||md===String(a.modele||'').trim())))return;
+ const o=[a.modele,a.tf].filter(Boolean).join(' · ');if(tf!==String(a.tf||'').trim()){a.com=a.com||[];a.com.push({d:new Date().toISOString(),t:`🔄 Chaudière reprise de RentPlanner : ${o||'—'} → ${[md||a.modele,tf].filter(Boolean).join(' · ')}.`})}a.tf=tf;if(md)a.modele=md;n++});if(n)save();return n}
+{const l0=plLoad;plLoad=async function(){const r=await l0.apply(this,arguments);try{plAreaSync()}catch(e){console.error(e)}try{plTfSync()}catch(e){console.error(e)}try{plPhSync()}catch(e){console.error(e)}try{plFixContact()}catch(e){console.error(e)}return r}}
 {const l0=plLock;plLock=function(a){l0.apply(this,arguments);const v=plArea(plProj(a));document.querySelectorAll('#da [data-k="centre"]').forEach(i=>{if(i.closest('#plp'))return;if(v){i.value=v;i.disabled=true;i.title='Secteur commercial reçu de RentPlanner : à modifier dans RentPlanner'}else{i.disabled=false;i.title=''}})}}
 /* réparation (version du 26/11 15h45) : le secteur RentPlanner avait été écrit dans « Contact région » ; on remet l'ancienne valeur d'après l'historique des modifications */
 async function plFixContact(){if(!window.CLOUD||!PL.on||typeof CAN!=='function'||!CAN())return;try{if(localStorage.getItem('rp-fixct-2611'))return}catch(e){}
@@ -2546,7 +2551,7 @@ function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{if(x.orph&&a.l
  const T=ecLastTick(a.lig);X.LL.forEach(l=>{if(!l._s0||!(l.u&&+l.dur>0))return;const pre=l.id+':L';Object.keys(a.lig).forEach(k=>{if(!k.startsWith(pre))return;const n=+k.slice(pre.length),st=a.lig[k];if(!(n>0)||!st||st.s)return;
   const s0=stepE(l._s0,l,n-1);if(ecStOk(st,{s:s0},T))st.s=s0;else{(a.ligOld=a.ligOld||{})[k+'@?']=st;delete a.lig[k]}})})}
 /* une coche retirée garde sa date d'origine (eAt0) : en recochant, on peut la reprendre au lieu d'enregistrer aujourd'hui */
-const RP_VER='21/12/2026 12h00';
+const RP_VER='22/12/2026 10h30';
 const ecNowMo=()=>ecMo(new Date().toISOString());
 function ecTick(k,kind,on,a0,opt){const a=a0||cur;ecMat(a);const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const s=a.lig[k],now=new Date().toISOString(),who=ecWho();
  let keep=opt&&opt.keep;if(on&&!s.e&&s.eAt0&&opt==null&&ecMo(s.eAt0)===ecMo(now))keep=true;const k0=keep&&s.eAt0?s.eAt0:'';
