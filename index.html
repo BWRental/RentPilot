@@ -2360,7 +2360,7 @@ function echL(a){const cds=cdesOf(a),lots=cds.flatMap(c=>c.lots.map(l=>Object.as
   if(vA)L.push({t:'A',l,c:l.c,k:l.id+':A',s:dA,e:dA,base:vA,mDef:(dA||td).slice(0,7),own:!!ecD(l.dA)});
   if(vR)L.push({t:'R',l,c:l.c,k:l.id+':R',s:dR||'',e:dR||'',base:vR,mDef:lanc,own:!!ecD(l.dR),_after:[dA,s0].filter(Boolean).sort().pop()||''});
   (l.aut||[]).forEach(x=>{if(!(+x.v)&&!(x.d||'').trim())return;const s=ecD(x.date)||dA||'';L.push({t:'X',l,c:l.c,au:x,k:l.id+':'+(x.k||'X'+x.id),s,e:s,base:+x.v||0,mDef:(s||td).slice(0,7)})})});
- const TLX=ecLastTick(lg);L.forEach(x=>{let st=lg[x.k]||{};if(x.t==='L'&&lg[x.k]){if(!ecStOk(st,x,TLX)){x.orph=1;st={}}else if(!st.s&&(st.e!=null||st.f!=null||st.eAt||st.fAt))st.s=x.s}x.st=st;x.mp=(x.t!=='L'&&st.m)||x.mDef;x.m=x.mp;x.man=st.v!=null&&st.v!==''&&(x.t!=='L'||st.s===x.s)?+st.v:null;x.v=x.man??x.base});
+ const TLX=ecLastTick(lg);L.forEach(x=>{let st=lg[x.k]||{};if(x.t==='L'&&lg[x.k]){if(!ecStOk(st,x,TLX)){x.orph=1;st={}}else if(!st.s&&(st.e!=null||st.f!=null||st.eAt||st.fAt))st.s=x.s}x.st=st;x.mp=(x.t==='L'?st.mp:st.m)||x.mDef;/* 23/12 : mois prévu modifiable aussi pour les loyers */x.m=x.mp;x.man=st.v!=null&&st.v!==''&&(x.t!=='L'||st.s===x.s)?+st.v:null;x.v=x.man??x.base});
  /* ordre chronologique : connexes aller, 1er loyer, connexes retour, puis loyers et prestations à leur date */
  {const rk={A:0,L:1,R:2,X:3};L.forEach((x,i)=>{x._i=i;x._d=(x.t==='R'?x._after:x.s)||x.mDef+'-01'});L.sort((x,y)=>x._d<y._d?-1:x._d>y._d?1:rk[x.t]-rk[y.t]||x._i-y._i)}
  if(typeof gphLink==='function'&&a.gph&&(a.gph.items||[]).length){gphLink(a,L,lg,td);
@@ -2479,7 +2479,7 @@ function ecBodyH(a,pv){const ro=!CAN()||!!pv,X=echL(a),cm=EC.td().slice(0,7);let
  <div class="ect"><span>Total ${EC.e(sum(()=>1))}</span><span class="pill p" title="Somme de tous les termes enregistrés (facturés ou non) depuis le début de la location">Enregistré depuis le début ${EC.e(sum(x=>x.en))}</span><span class="pill r">À enregistrer ${EC.e(sum(x=>!x.en&&!x.prev))}</span><span class="pill a" title="Enregistré, période commencée (ou prestation réalisée) : à facturer">À facturer ${EC.e(sum(x=>x.en&&!x.f&&ecDue(x)))}</span>${sum(x=>x.en&&!x.f&&!ecDue(x))?`<span class="pill g" title="Enregistré, à facturer une fois la période commencée (ou la prestation réalisée)">Enregistré, à facturer plus tard ${EC.e(sum(x=>x.en&&!x.f&&!ecDue(x)))}</span>`:''}<span class="pill ok">Facturé ${EC.e(sum(x=>x.f))}</span><span class="pill b">dont connexes ${EC.e(sum(x=>(x.t==='H'?x.ht:x.t)!=='L'))}</span>${sum(x=>x.prev)?`<span class="pill g">Prévu ${EC.e(sum(x=>x.prev))}</span>`:''}</div>
  ${hid.length?`<button class="btn sm" data-ecall="1" style="margin:4px 0">Afficher les ${hid.length} lignes plus anciennes (facturées)</button>`:ECALL&&fac.length>4?`<button class="btn sm" data-ecall="0" style="margin:4px 0">Masquer les lignes anciennes</button>`:''}`;
  const row=x=>{if(x.t==='H')return gphRow(a,x,ro);const per=x.t==='L'?`${EC.f(x.s)} → ${EC.f(x.e)}<br><span class="sub">${x.ff?'forfait · ':''}${x.days} j${x.pr?` sur ${x.full} (prorata)`:''}</span>${x.hors?'<br><span class="pill r ec2">hors commande</span>':''}`:x.t==='A'?`${x.s?'Réalisé le '+EC.f(x.s):'Date ?'}${x.own?'':'<br><span class="sub">date RentPlanner</span>'}`:x.t==='X'?`${x.s?'Le '+EC.f(x.s):'Date ?'}<br><span class="sub">${esc(((x.au.d||'').split('\n')[0]||'—').slice(0,60))}</span>`:`${x.s?'Retour le '+EC.f(x.s):'Retour non planifié'}${x.own?'':'<br><span class="sub">date RentPlanner</span>'}`;
-  const pvm=x.t==='L'?`${EC.mois(x.mp)}${x.dbl>1?`<br><span class="pill a ec2">${x.dbl} tranches ce mois-ci</span>`:''}`:`<input type="month" data-lm="${x.k}" value="${x.mp}" ${ro?'disabled':''} aria-label="Mois prévu d’enregistrement">`;
+  const pvm=`${EC.mois(x.mp)}${ro?'':` <button class="ecdtb" data-lpe="${esc(x.k)}" title="Changer le mois d’enregistrement prévu" aria-label="Changer le mois d’enregistrement prévu">✎</button>`}${x.mp!==x.mDef?`<br><span class="sub">au lieu de ${ecMs(x.mDef)}</span>${ro?'':` <button class="ecdtb" data-lpr="${esc(x.k)}" title="Revenir à ${ecMs(x.mDef)}" aria-label="Revenir au mois prévu d’origine">↺</button>`}`:''}${x.t==='L'&&x.dbl>1?`<br><span class="pill a ec2">${x.dbl} tranches ce mois-ci</span>`:''}`;
   const mo=x.en?`<b>${EC.mois(x.me)}</b>${ro?'':` <button class="ecdtb" data-led="${x.k}" title="Corriger la date d’enregistrement" aria-label="Corriger la date d’enregistrement">✎</button>`}<br><span class="sub">${x.st.eAt?'coché le '+frL(x.st.eAt.slice(0,10)):x.gs&&x.gs.length&&x.st.e==null?'d’après GPIC':'d’après « Enregistré jusqu’au »'}</span>${x.me!==x.mp?`<br><span class="sub">prévu ${ecMs(x.mp)}</span>`:''}`:`<span class="sub">prévu</span> ${pvm}${x.late?`<br><span class="pill r ec2">en retard : à enregistrer en ${ecMs(cm)}</span>`:''}`;
   const cls=[x.m===cm?'ecm':'',x.late?'eclate':''].join(' ');
   return`<tr class="${cls}"><td><b>${esc(ecDes(x))}</b><br><span class="sub">TERL${x.terl}${X.cds.length>1?` · cde ${esc(x.c.num||'?')}`:''}</span>${typeof gphTag==='function'?gphTag(x):''}</td><td>${mo}</td><td>${per}</td>
@@ -2487,7 +2487,7 @@ function ecBodyH(a,pv){const ro=!CAN()||!!pv,X=echL(a),cm=EC.td().slice(0,7);let
   <td class="eccb"><label title="${x.st.eAt?esc((x.st.eBy||'')+' le '+frL(x.st.eAt.slice(0,10))):x.imp&&x.en?'D’après « Enregistré jusqu’au »':''}"><input type="checkbox" data-le="${x.k}" ${x.en?'checked':''} ${ro||x.f?'disabled':''}> Enregistré</label><br><label title="${x.st.fAt?esc((x.st.fBy||'')+' le '+frL(x.st.fAt.slice(0,10))):''}"><input type="checkbox" data-lf="${x.k}" ${x.f?'checked':''} ${ro?'disabled':''}> Facturé</label></td>
   <td><button class="btn sm" data-gp="${x.k}">${ECGP===x.k?'Fermer':'GPIC'}</button></td></tr>${ECGP===x.k?gpRow(a,x):''}`};
  return h+`<div class="tw"><table class="ectb"><thead><tr><th>Ligne</th><th>Enregistrement</th><th>Période</th><th>Montant</th><th>État</th><th>GPIC</th></tr></thead><tbody>${sh.map(row).join('')}</tbody></table></div>
- <p class="sub" style="margin-top:6px">Enregistrement : le mois où l’on coche « Enregistré » (c’est ce mois-là que la campagne de fin de mois reprend la ligne) ; avant la coche, le mois prévu (pour un loyer : le mois du début de période, ex. 29/04 → 29/05 = avril). ✎ corrige la date d’enregistrement ; une coche retirée par erreur garde sa date d’origine, proposée à la recoche. Montant corrigé à la main : figé tant que la période ne change pas ; ↺ revient au montant de la commande. Clés TERL proposées dans l’ordre chronologique (connexes aller, 1er loyer, connexes retour, puis loyers et autres prestations à leur date). <span title="Version de RentPilot">· version du ${RP_VER}</span></p>`}
+ <p class="sub" style="margin-top:6px">Enregistrement : le mois où l’on coche « Enregistré » (c’est ce mois-là que la campagne de fin de mois reprend la ligne) ; avant la coche, le mois prévu (pour un loyer : le mois du début de période, ex. 29/04 → 29/05 = avril). ✎ corrige la date d’enregistrement ou, avant la coche, change le mois prévu (la campagne suit) ; une coche retirée par erreur garde sa date d’origine, proposée à la recoche. Montant corrigé à la main : figé tant que la période ne change pas ; ↺ revient au montant de la commande. Clés TERL proposées dans l’ordre chronologique (connexes aller, 1er loyer, connexes retour, puis loyers et autres prestations à leur date). <span title="Version de RentPilot">· version du ${RP_VER}</span></p>`}
 function gpRow(a,x){const t=gpTxt(a,x),cp=(id,lab)=>`<button class="btn sm" data-cp="${id}">📋 Copier ${lab}</button>`;
  const lg=GPL(a);return`<tr class="gprow"><td colspan="6"><div class="gpb"><div class="gph"><b>TERL${x.terl}</b> · à saisir dans GPIC : désignation, observation, montant (la date prévue se saisit dans GPIC)<span class="gplg" role="group" aria-label="Langue des termes GPIC">Langue des termes : <button class="btn sm ${lg==='fr'?'p':''}" data-gpl="fr">Français</button><button class="btn sm ${lg==='en'?'p':''}" data-gpl="en">English</button></span></div>${lg==='en'?'<p class="sub" style="margin:0 0 6px">Termes en anglais pour cette location (location à l’étranger). Les « autres prestations » reprennent la désignation telle que saisie.</p>':''}
  <label>Désignation ${cp('gpd','la désignation')}<input id="gpd" readonly value="${esc(t.des)}"></label>
@@ -2536,6 +2536,20 @@ $('#da').addEventListener('click',e=>{const b=e.target.closest('[data-led]');if(
  const v=x.st.eAt?ecMo(x.st.eAt)&&(()=>{const d=new Date(x.st.eAt);return`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`})():(x.me||x.mp)+'-15';
  b.outerHTML=`<input type="date" class="ecdti" data-ledv="${esc(k)}" value="${v}" max="${new Date().toISOString().slice(0,10)}" aria-label="Date d’enregistrement">`;const i=document.querySelector(`[data-ledv="${CSS.escape(k)}"]`);if(i)i.focus()});
 $('#da').addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.ledv||!cur||!CAN())return;ecSetDate(t.dataset.ledv,t.value)});
+/* --- mois d'enregistrement prévu (23/12/2026) : ✎ sur une ligne pas encore enregistrée ; la campagne de fin de mois suit --- */
+/* saisie d'une ligne pour sa période actuelle (une saisie d'une autre période est mise de côté) */
+function ecLigOf(a,x){a.lig=a.lig||{};if(x.orph&&a.lig[x.k]){(a.ligOld=a.ligOld||{})[x.k+'@'+(a.lig[x.k].s||'?')]=a.lig[x.k];a.lig[x.k]={}}return a.lig[x.k]=a.lig[x.k]||{}}
+function ecPlan(k,m){const a=cur;if(!a||!CAN())return;const x=echL(a).L.find(y=>y.k===k);if(!x||x.en)return;m=/^20\d\d-\d\d$/.test(m||'')?m:x.mDef;if(m===x.mp){refreshD();return}
+ const s=ecLigOf(a,x),f=x.t==='L'?'mp':'m',o=x.mp;if(m===x.mDef){delete s[f];if(x.t==='L'&&s.v==null&&s.e==null&&s.f==null&&!s.eAt&&!s.fAt)delete s.s}else{s[f]=m;if(x.t==='L')s.s=x.s}
+ a.com=a.com||[];a.com.push({d:new Date().toISOString(),t:`📅 Mois d’enregistrement prévu : ${ecDes(x)}, ${ecMs(o)} → ${ecMs(m)}.`});save();render();refreshD();
+ toast(`${ecDes(x)} : enregistrement prévu en ${ecMs(m)}. La campagne est à jour.`);
+ /* terme ramené dans le mois en cours (ou avant) : sa ligne est créée tout de suite dans la campagne ouverte */
+ const cm=EC.td().slice(0,7);if(m<=cm&&FMC.ok&&FMC.m===cm)fmLoad(cm).then(()=>{if(FMC.ok)fmBan()}).catch(()=>{})}
+$('#da').addEventListener('click',e=>{const r=e.target.closest('[data-lpr]');if(r){e.preventDefault();ecPlan(r.dataset.lpr,'');return}
+ const b=e.target.closest('[data-lpe]');if(!b||!cur||!CAN())return;e.preventDefault();const k=b.dataset.lpe,x=echL(cur).L.find(y=>y.k===k);if(!x)return;
+ const cm=EC.td().slice(0,7),ad=(m,n)=>EC.am(m+'-01',n).slice(0,7),S=[x.mDef,x.mp,cm].sort(),o=[];for(let m=ad(S[0],-3),z=ad(S[2],12);m<=z;m=ad(m,1))o.push(`<option value="${m}" ${m===x.mp?'selected':''}>${ecMs(m)}${m===x.mDef?' (d’origine)':''}</option>`);
+ b.outerHTML=`<select class="ecdti" data-lpv="${esc(k)}" aria-label="Mois d’enregistrement prévu">${o.join('')}</select>`;const i=document.querySelector(`[data-lpv="${CSS.escape(k)}"]`);if(i){i.focus();try{i.showPicker()}catch(_){}}});
+$('#da').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lpv)ecPlan(t.dataset.lpv,t.value)});
 function ecCardH(a){try{if(!(a.cdes||[]).length)return'';const L=echL(a).L;if(!L.length)return'';const s=f=>EC.e(L.filter(f).reduce((m,x)=>m+x.v,0)),pv=L.some(x=>x.prev);
  return`<div class="eccr"><span class="pill r">À enregistrer ${s(x=>!x.en&&!x.prev)}</span><span class="pill a">À facturer ${s(x=>x.en&&!x.f&&ecDue(x))}</span>${L.some(x=>x.en&&!x.f&&!ecDue(x))?`<span class="pill g">À facturer plus tard ${s(x=>x.en&&!x.f&&!ecDue(x))}</span>`:''}<span class="pill ok">Facturé ${s(x=>x.f)}</span><span class="pill b">dont connexes ${s(x=>x.t!=='L')}</span>${pv?`<span class="pill g">Prévu ${s(x=>x.prev)}</span>`:''}</div>`}catch(e){return''}}
 /* une coche → trace dans l'historique */
@@ -2553,7 +2567,7 @@ function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{if(x.orph&&a.l
  const T=ecLastTick(a.lig);X.LL.forEach(l=>{if(!l._s0||!(l.u&&+l.dur>0))return;const pre=l.id+':L';Object.keys(a.lig).forEach(k=>{if(!k.startsWith(pre))return;const n=+k.slice(pre.length),st=a.lig[k];if(!(n>0)||!st||st.s)return;
   const s0=stepE(l._s0,l,n-1);if(ecStOk(st,{s:s0},T))st.s=s0;else{(a.ligOld=a.ligOld||{})[k+'@?']=st;delete a.lig[k]}})})}
 /* une coche retirée garde sa date d'origine (eAt0) : en recochant, on peut la reprendre au lieu d'enregistrer aujourd'hui */
-const RP_VER='22/12/2026 17h00';
+const RP_VER='23/12/2026 11h30';
 const ecNowMo=()=>ecMo(new Date().toISOString());
 function ecTick(k,kind,on,a0,opt){const a=a0||cur;ecMat(a);const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const s=a.lig[k],now=new Date().toISOString(),who=ecWho();
  let keep=opt&&opt.keep;if(on&&!s.e&&s.eAt0&&opt==null&&ecMo(s.eAt0)===ecMo(now))keep=true;const k0=keep&&s.eAt0?s.eAt0:'';
@@ -2576,8 +2590,8 @@ $('#da').addEventListener('change',e=>{const t=e.target;if(!cur||!CAN())return;
   if(t.checked&&!s.e&&s.eAt0&&ecMo(s.eAt0)!==ecNowMo()){t.checked=false;ecAsk(t,k,kind,s);return}
 
   ecTick(k,kind,t.checked);return}
- if(t.dataset.lv){const k=t.dataset.lv,x=echL(cur).L.find(y=>y.k===k);if(!x)return;cur.lig=cur.lig||{};const s=cur.lig[k]=cur.lig[k]||{},v=t.value===''?null:ecR(+t.value);
-  if(v==null||v===x.base){delete s.v;if(s.e==null&&s.f==null&&!s.eAt&&!s.fAt)delete s.s}else{s.v=v;s.s=x.s}ecSync(cur);save();render();refreshD();return}
+ if(t.dataset.lv){const k=t.dataset.lv,x=echL(cur).L.find(y=>y.k===k);if(!x)return;const s=ecLigOf(cur,x),v=t.value===''?null:ecR(+t.value);
+  if(v==null||v===x.base){delete s.v;if(s.e==null&&s.f==null&&!s.eAt&&!s.fAt&&!s.mp)delete s.s}else{s.v=v;s.s=x.s}ecSync(cur);save();render();refreshD();return}
  if(t.dataset.lm){cur.lig=cur.lig||{};const s=cur.lig[t.dataset.lm]=cur.lig[t.dataset.lm]||{};if(t.value)s.m=t.value;else delete s.m;save();render();refreshD()}});
 function ecNewL(a,from){const pm={'4 semaines':['S',4],'2 semaines':['S',2],'Mensuelle':['M',1]}[a.per]||['',''];
  return from?{...JSON.parse(JSON.stringify(ecClean(from))),id:uid(),debut:from._fin||EC.td(),nb:'',lv:0}:{id:uid(),t:'L',debut:ecD(a.livDate),lv:ecD(a.livDate)?1:0,u:pm[0],dur:pm[1],nb:'',loyer:a.loyer||'',opt:[],equip:'',libre:''}}
@@ -2919,7 +2933,7 @@ function gphLink(a,L,lg,td){const items=a.gph.items,byK=new Map(L.map(x=>[x.k,x]
  const LV0=L.filter(x=>x.t==='L').map(x=>x.v),isLoy=g=>gphLoyU(U(g.lib),g.v,LV0);
  const GL=items.filter(g=>free(g)&&isLoy(g)).sort((x,y)=>(x.n||0)-(y.n||0)||(x.de||'').localeCompare(y.de||'')),LL=L.filter(x=>x.t==='L');
  GL.forEach(g=>{const m=U(g.lib).match(/\b(?:LOYER|RENT)\s*N\s*[°O.]?\s*(\d+)/);if(m){const x=LL.find(y=>!tk.has(y)&&y.n===+m[1]);if(x){XM.set(g,x);tk.add(x)}}});
- const fS=x=>x.s.slice(0,7),fP=x=>x.mp,hits=f=>GL.filter(g=>!XM.get(g)&&LL.some(x=>f(x)===ym(g))).length,F=hits(fS)>=hits(fP)?[fS,fP]:[fP,fS];
+ const fS=x=>x.s.slice(0,7),fP=x=>x.mDef,hits=f=>GL.filter(g=>!XM.get(g)&&LL.some(x=>f(x)===ym(g))).length,F=hits(fS)>=hits(fP)?[fS,fP]:[fP,fS];
  F.forEach(f=>GL.forEach(g=>{if(XM.get(g))return;const m=ym(g);if(!m)return;const x=LL.find(y=>!tk.has(y)&&f(y)===m);if(x){XM.set(g,x);tk.add(x)}}));
  /* connexes et autres prestations : par type et montant */
  items.filter(free).forEach(g=>{const u=U(g.lib),near=c=>c.sort((p,q)=>Math.abs(EC.n(p.s||td)-EC.n(g.de||td))-Math.abs(EC.n(q.s||td)-EC.n(g.de||td)))[0];
