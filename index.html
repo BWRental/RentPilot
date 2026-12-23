@@ -1189,12 +1189,19 @@ async function sbCfgPush(){const v={lieu:CFG.lieu||{},bi:CFG.bi||{},dossier:{roo
 const sameData=(a,d)=>{const l=dataOf(a);for(const k in d)if(jj(l[k])!==jj(d[k]))return false;for(const k in l)if(!(k in d))return false;return true};
 function dirty(a){const s=SH.get(a.sid);if(!s)return true;const d=dataOf(a);for(const k in d)if(s.d[k]!==jj(d[k]))return true;for(const k in s.d)if(!(k in d))return true;if(a.com.some(c=>!c.uid))return true;if((a.tasks||[]).some(x=>!x.sid||s.tk.get(x.sid)!==jj(tkRow(x))))return true;return false}
 const enc=encodeURIComponent;
+/* 23/12/2026 : modification d'un collègue reçue alors que la fiche a des modifs locales pas encore envoyées : on fusionne rubrique par rubrique.
+   Même valeur changée des deux côtés : la rubrique est laissée telle quelle, le garde-fou tranche à l'envoi. */
+function sbMerge(a,D){const s=SH.get(a.sid);if(!s)return 0;const d=dataOf(a);let n=0;
+ for(const k of new Set([...Object.keys(D),...Object.keys(s.d)])){const th=k in D?jj(D[k]):undefined,base=s.d[k];if(th===base)continue;const mj=k in d?jj(d[k]):undefined,put=v=>{if(th===undefined)delete s.d[k];else s.d[k]=th;if(v===undefined)delete a[k];else a[k]=JSON.parse(JSON.stringify(v));n++};
+  if(mj===base)put(th===undefined?undefined:D[k]);else if(mj===th){if(th===undefined)delete s.d[k];else s.d[k]=th}
+  else{const cf=[],o=sgM3(base===undefined?undefined:JSON.parse(base),mj===undefined?undefined:JSON.parse(mj),th===undefined?undefined:JSON.parse(th),[],cf);if(!cf.length)put(o)}}
+ return n}
 async function sbPoll(){if(!window.CLOUD||syncing||syncT||document.hidden)return;pollN++;let ch=0;
  try{
   const A=await sbf(`/rest/v1/affaires?select=id,data,updated_at,updated_by&order=updated_at.asc&updated_at=gt.${enc(CURS.a||'1970-01-01')}`),C=await sbf(`/rest/v1/commentaires?select=*&order=created_at.asc&created_at=gt.${enc(CURS.c||'1970-01-01')}`),T=await sbf(`/rest/v1/taches?select=*&order=updated_at.asc&updated_at=gt.${enc(CURS.t||'1970-01-01')}`);
   for(const r of A){CURS.a=r.updated_at;let a=rows.find(x=>x.sid===r.id);
    if(!a){a=mkAff(r,[],[]);rows.unshift(a);SH.set(a.sid,shOf(a));ch=1;continue}
-   if(dirty(a)||sameData(a,r.data))continue;
+   if(sameData(a,r.data))continue;if(dirty(a)){try{if(sbMerge(a,r.data)){ch=1;if(cur===a)rsFicheChanged(a,r.updated_by)}}catch(e){console.error(e)}continue}
    for(const k of Object.keys(dataOf(a)))if(!(k in r.data))delete a[k];Object.assign(a,r.data);const s=SH.get(a.sid)||mkSH();s.d={};for(const[k,v]of Object.entries(dataOf(a)))s.d[k]=jj(v);SH.set(a.sid,s);ch=1;
    if(cur===a){try{rsFicheChanged(a,r.updated_by)}catch(e){refreshD()}}}
   for(const c of C){CURS.c=c.created_at;const a=rows.find(x=>x.sid===c.affaire_id);if(!a||a.com.some(x=>x.uid===c.id))continue;a.com.push(mkC(c));a.com.sort((x,y)=>String(x.d).localeCompare(String(y.d)));const s=SH.get(a.sid);if(s)s.com.add(c.id);ch=1;if(cur===a&&$('#cml'))$('#cml').innerHTML=cmH(a)}
@@ -2360,7 +2367,7 @@ function echL(a){const cds=cdesOf(a),lots=cds.flatMap(c=>c.lots.map(l=>Object.as
   if(vA)L.push({t:'A',l,c:l.c,k:l.id+':A',s:dA,e:dA,base:vA,mDef:(dA||td).slice(0,7),own:!!ecD(l.dA)});
   if(vR)L.push({t:'R',l,c:l.c,k:l.id+':R',s:dR||'',e:dR||'',base:vR,mDef:lanc,own:!!ecD(l.dR),_after:[dA,s0].filter(Boolean).sort().pop()||''});
   (l.aut||[]).forEach(x=>{if(!(+x.v)&&!(x.d||'').trim())return;const s=ecD(x.date)||dA||'';L.push({t:'X',l,c:l.c,au:x,k:l.id+':'+(x.k||'X'+x.id),s,e:s,base:+x.v||0,mDef:(s||td).slice(0,7)})})});
- const TLX=ecLastTick(lg);L.forEach(x=>{let st=lg[x.k]||{};if(x.t==='L'&&lg[x.k]){if(!ecStOk(st,x,TLX)){x.orph=1;st={}}else if(!st.s&&(st.e!=null||st.f!=null||st.eAt||st.fAt))st.s=x.s}x.st=st;x.mp=(x.t==='L'?st.mp:st.m)||x.mDef;/* 23/12 : mois prévu modifiable aussi pour les loyers */x.m=x.mp;x.man=st.v!=null&&st.v!==''&&(x.t!=='L'||st.s===x.s)?+st.v:null;x.v=x.man??x.base});
+ const TLX=ecLastTick(lg);L.forEach(x=>{let st=lg[x.k]||{};if(x.t==='L'&&lg[x.k]){if(!ecStOk(st,x,TLX)){x.orph=1;st={}}else if(!st.s&&(st.e!=null||st.f!=null||st.eAt||st.fAt))st={...st,s:x.s}/* copie : le calcul ne modifie pas la fiche (23/12) */}x.st=st;x.mp=(x.t==='L'?st.mp:st.m)||x.mDef;/* 23/12 : mois prévu modifiable aussi pour les loyers */x.m=x.mp;x.man=st.v!=null&&st.v!==''&&(x.t!=='L'||st.s===x.s)?+st.v:null;x.v=x.man??x.base});
  /* ordre chronologique : connexes aller, 1er loyer, connexes retour, puis loyers et prestations à leur date */
  {const rk={A:0,L:1,R:2,X:3};L.forEach((x,i)=>{x._i=i;x._d=(x.t==='R'?x._after:x.s)||x.mDef+'-01'});L.sort((x,y)=>x._d<y._d?-1:x._d>y._d?1:rk[x.t]-rk[y.t]||x._i-y._i)}
  if(typeof gphLink==='function'&&a.gph&&(a.gph.items||[]).length){gphLink(a,L,lg,td);
@@ -2544,7 +2551,7 @@ function ecPlan(k,m){const a=cur;if(!a||!CAN())return;const x=echL(a).L.find(y=>
  a.com=a.com||[];a.com.push({d:new Date().toISOString(),t:`📅 Mois d’enregistrement prévu : ${ecDes(x)}, ${ecMs(o)} → ${ecMs(m)}.`});save();render();refreshD();
  toast(`${ecDes(x)} : enregistrement prévu en ${ecMs(m)}. La campagne est à jour.`);
  /* terme ramené dans le mois en cours (ou avant) : sa ligne est créée tout de suite dans la campagne ouverte */
- const cm=EC.td().slice(0,7);if(m<=cm&&FMC.ok&&FMC.m===cm)fmLoad(cm).then(()=>{if(FMC.ok)fmBan()}).catch(()=>{})}
+ const cm=EC.td().slice(0,7);if(m<=cm&&FMC.ok&&FMC.m===cm)fmRefresh().then(()=>{if(FMC.ok)fmBan()})}
 $('#da').addEventListener('click',e=>{const r=e.target.closest('[data-lpr]');if(r){e.preventDefault();ecPlan(r.dataset.lpr,'');return}
  const b=e.target.closest('[data-lpe]');if(!b||!cur||!CAN())return;e.preventDefault();const k=b.dataset.lpe,x=echL(cur).L.find(y=>y.k===k);if(!x)return;
  const cm=EC.td().slice(0,7),ad=(m,n)=>EC.am(m+'-01',n).slice(0,7),S=[x.mDef,x.mp,cm].sort(),o=[];for(let m=ad(S[0],-3),z=ad(S[2],12);m<=z;m=ad(m,1))o.push(`<option value="${m}" ${m===x.mp?'selected':''}>${ecMs(m)}${m===x.mDef?' (d’origine)':''}</option>`);
@@ -2567,7 +2574,7 @@ function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{if(x.orph&&a.l
  const T=ecLastTick(a.lig);X.LL.forEach(l=>{if(!l._s0||!(l.u&&+l.dur>0))return;const pre=l.id+':L';Object.keys(a.lig).forEach(k=>{if(!k.startsWith(pre))return;const n=+k.slice(pre.length),st=a.lig[k];if(!(n>0)||!st||st.s)return;
   const s0=stepE(l._s0,l,n-1);if(ecStOk(st,{s:s0},T))st.s=s0;else{(a.ligOld=a.ligOld||{})[k+'@?']=st;delete a.lig[k]}})})}
 /* une coche retirée garde sa date d'origine (eAt0) : en recochant, on peut la reprendre au lieu d'enregistrer aujourd'hui */
-const RP_VER='23/12/2026 11h30';
+const RP_VER='23/12/2026 16h30';
 const ecNowMo=()=>ecMo(new Date().toISOString());
 function ecTick(k,kind,on,a0,opt){const a=a0||cur;ecMat(a);const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const s=a.lig[k],now=new Date().toISOString(),who=ecWho();
  let keep=opt&&opt.keep;if(on&&!s.e&&s.eAt0&&opt==null&&ecMo(s.eAt0)===ecMo(now))keep=true;const k0=keep&&s.eAt0?s.eAt0:'';
@@ -3051,9 +3058,16 @@ async function fmClose(m){const p={close_le:new Date().toISOString(),close_par_n
 /* 18/12/2026 : étapes du chargement affichées, et secours si une étape ne répond pas */
 function fmStep(t){FMC.step=t;const p=$('#fmload');if(p)p.textContent='Chargement de la campagne… ('+t+')'}
 const fmYield=()=>new Promise(r=>setTimeout(r,30));
+/* lignes à ajouter à la campagne du mois m d'après les échéanciers */
+function fmNew(d,m){const have=new Set(d.lig.map(r=>r.affaire_id+'|'+r.terme));return fmCalc(m).filter(c=>!have.has(c.id+'|'+c.terme)).map(c=>({mois:m,affaire_id:c.id,terme:c.terme,libelle:c.libelle,periode_du:c.du,periode_au:c.au,montant:ecR(c.montant||0),bloque:c.bloque||null,statut:c.x&&c.x.en?(c.x.f?'facture':'enregistre'):'a_enregistrer',enregistre_le:c.x&&c.x.en&&c.x.st.eAt||null,facture_le:c.x&&c.x.f&&c.x.st.fAt||null}))}
+/* 23/12/2026 : campagne déjà chargée, remise à jour sans la refermer (terme avancé, exclusion ou clôture par un collègue) */
+async function fmRefresh(){if(!FMC.ok||FMC.rf)return;FMC.rf=true;const m=FMC.m,pt=FMC.pt;try{let d=await fmRead(m);
+  if(CAN()&&d.camp&&!d.camp.close_le){const nw=fmNew(d,m);if(nw.length){await fmAdd(nw);d=await fmRead(m)}}
+  if(FMC.ok&&FMC.m===m&&FMC.pt===pt){FMC.camp=d.camp;FMC.lig=d.lig}}catch(e){console.error('Campagne : relecture',e)}finally{FMC.rf=false}}
+{const o=fmPatch;fmPatch=async function(){FMC.pt=(FMC.pt||0)+1;try{return await o.apply(this,arguments)}finally{FMC.pt++}}}
 async function fmLoad(m,gen=true){FMC.m=m;FMC.err='';try{fmStep('lecture des lignes dans Supabase');let d=await fmRead(m);
-  if(gen&&CAN()&&!(d.camp&&d.camp.close_le)){if(!d.camp){fmStep('ouverture de la campagne');await fmOpenCamp(m)}fmStep('calcul des échéanciers');await fmYield();const have=new Set(d.lig.map(r=>r.affaire_id+'|'+r.terme));
-   const nw=fmCalc(m).filter(c=>!have.has(c.id+'|'+c.terme)).map(c=>({mois:m,affaire_id:c.id,terme:c.terme,libelle:c.libelle,periode_du:c.du,periode_au:c.au,montant:ecR(c.montant||0),bloque:c.bloque||null,statut:c.x&&c.x.en?(c.x.f?'facture':'enregistre'):'a_enregistrer',enregistre_le:c.x&&c.x.en&&c.x.st.eAt||null,facture_le:c.x&&c.x.f&&c.x.st.fAt||null}));
+  if(gen&&CAN()&&!(d.camp&&d.camp.close_le)){if(!d.camp){fmStep('ouverture de la campagne');await fmOpenCamp(m)}fmStep('calcul des échéanciers');await fmYield();
+   const nw=fmNew(d,m);
    if(nw.length||!d.camp){fmStep('création de '+nw.length+' ligne'+(nw.length>1?'s':''));await fmAdd(nw);fmStep('relecture');d=await fmRead(m)}}
   FMC.camp=d.camp;FMC.lig=d.lig;FMC.ok=true}
  catch(e){FMC.ok=false;FMC.camp=null;FMC.lig=[];FMC.err=/campagne/i.test(e.message||'')||e.status===404?'Les tables de la campagne n’existent pas encore dans Supabase : un administrateur doit exécuter le script SQL « campagne-fin-de-mois.sql ».':(e.message||String(e))}}
@@ -3063,7 +3077,7 @@ function fmLive(r,C){const a=rows.find(x=>fmKey(x)===r.affaire_id);if(!a)return{
  if(r.terme==='SANS-CDE'||r.terme==='ERR'){const res=r.terme==='SANS-CDE'?!!X:!!X&&!X.err.length;return{r,a,st:r.statut==='exclu'?'exclu':'a_enregistrer',v:+a.loyer||+r.montant||0,blq:r.bloque||'',hide:res&&r.statut!=='exclu'}}
  const x=X&&X.L.find(y=>y.k===r.terme);if(r.statut==='exclu'&&!(x&&x.en&&x.me>r.mois))return{r,a,x,st:'exclu',v:x?x.v:+r.montant||0,blq:'',hide:false};
  if(!x)return{r,a,st:'a_enregistrer',v:+r.montant||0,blq:'Ligne absente de l’échéancier (commande modifiée) : à exclure avec un motif',hide:r.statut==='a_enregistrer'&&!!X&&!(X.err||[]).length};
- if(!x.en&&x.mp>r.mois&&r.statut==='a_enregistrer')return{r,a,x,st:'reporte',v:x.v,blq:'',hide:true};/* 21/12 : terme repoussé à un mois suivant */
+ if(!x.en&&x.mp>r.mois)return{r,a,x,st:'reporte',v:x.v,blq:'',hide:true};/* 21/12 : terme repoussé à un mois suivant */
  if(x.en&&x.me!==r.mois)return{r,a,x,st:'reporte',v:x.v,blq:'',hide:x.me<r.mois};
  return{r,a,x,st:x.f?'facture':x.en?'enregistre':'a_enregistrer',v:x.v,blq:x.hors?'Commande client échue':'',hide:false}}
 function fmRows(){const C=new Map();return FMC.lig.map(r=>fmLive(r,C)).filter(o=>!o.hide)}
@@ -3080,7 +3094,7 @@ async function fmOpen(m){cur=null;const d=$('#dr');d.classList.add('full');d.hid
   e.innerHTML=`<p class="ecw">⏳ Le chargement est bloqué à l’étape « ${esc(FMC.step||'?')} » depuis plus de 15 s. <button class="btn" data-fmnogen="${m}">Ouvrir sans recalculer les lignes</button></p>`}},1000)}await fmLoad(m);try{FMC.months=await fmMonths()}catch(e){FMC.months=[]}fmRender();fmBan()}
 const fmOn=()=>!!$('#fmr')&&!$('#dr').hidden;
 /* 21/12/2026 : la campagne ouverte se met à jour quand un collègue modifie une loc (relecture Supabase) */
-{const o=sbPoll;const sig=()=>{try{return fmRows().map(x=>x.r.id+':'+x.st+':'+x.v).join('|')}catch(e){return''}};sbPoll=async function(){const b=FMC.ok&&fmOn()?sig():null;const r=await o.apply(this,arguments);try{if(b!==null&&FMC.ok&&fmOn()&&FMC.ex==null&&sig()!==b){const d=$('#dr'),y=d.scrollTop;fmRender();d.scrollTop=y}if(FMC.ok)fmBan()}catch(e){console.error(e)}return r}}
+{const o=sbPoll;const sig=()=>{try{return fmRows().map(x=>x.r.id+':'+x.st+':'+x.v+':'+(x.x?x.x.mp+x.x.s+x.x.e:'')+(x.r.motif||'')).join('|')+((FMC.camp||{}).close_le||'')}catch(e){return''}};sbPoll=async function(){const b=FMC.ok&&fmOn()?sig():null,c0=CURS.a;const r=await o.apply(this,arguments);try{if(window.CLOUD&&FMC.ok&&(CURS.a!==c0||(fmOn()&&pollN%3===0&&!document.hidden)))await fmRefresh();if(b!==null&&FMC.ok&&fmOn()&&FMC.ex==null&&sig()!==b){const d=$('#dr'),y=d.scrollTop;fmRender();d.scrollTop=y}if(FMC.ok)fmBan()}catch(e){console.error(e)}return r}}
 
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fmnogen]');if(!b)return;const m=b.dataset.fmnogen;b.disabled=true;FMC.step='lecture seule';fmLoad(m,false).then(async()=>{try{FMC.months=await fmMonths()}catch(x){FMC.months=[]}fmRender();fmBan()})});
 
