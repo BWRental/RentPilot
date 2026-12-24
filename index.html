@@ -1460,8 +1460,8 @@ async function genImpG(a){if(typeof PptxGenJS==='undefined'){toast('Module Power
 /* --- nomenclature à partir du schéma --- */
 const refL=(d,k,r)=>{const a=[r,...(typeof plRefs==='function'?plRefs(d,k):[])].filter(Boolean);return a.length?'Réf. '+a.join(', '):''};
 const plRef=(d,k,r)=>{const n=typeof plRefs==='function'?plRefs(d,k):[];return[r,...n].filter(Boolean).join(' / ')};
-function linesG(a){const d=iniG(a),L=[],add=(o,q,t,ref,key,hose)=>L.push({hose,o,q:parseInt(q)||1,t:cap(String(t||'').trim()),ref:ref||'',lieu:o.lieu||DEFLIEU,key}),grp=new Map();
- const gadd=(o,t,ref)=>{const k=norm(t)+'|'+(o.lieu||DEFLIEU);if(grp.has(k)){const G=grp.get(k);G.q++;G.m.push(o);if(ref&&!G.ref.split(' / ').includes(ref))G.ref=G.ref?G.ref+' / '+ref:ref}else{const m=[o],px={get lieu(){return m[0].lieu||DEFLIEU},set lieu(v){m.forEach(x=>x.lieu=v)}};grp.set(k,{q:1,t,ref:ref||'',m,o:px})}};
+function linesG(a){const d=iniG(a),L=[],add=(o,q,t,ref,key,hose)=>L.push({hose,o,q:parseInt(q)||1,t:cap(String(t||'').trim()),ref:ref||'',lieu:o.lieu||DL,key}),grp=new Map(),DL=dfl(a);
+ const gadd=(o,t,ref)=>{const k=norm(t)+'|'+(o.lieu||DL);if(grp.has(k)){const G=grp.get(k);G.q++;G.m.push(o);if(ref&&!G.ref.split(' / ').includes(ref))G.ref=G.ref?G.ref+' / '+ref:ref}else{const m=[o],px={get lieu(){return m[0].lieu||DL},set lieu(v){m.forEach(x=>x.lieu=v)}};grp.set(k,{q:1,t,ref:ref||'',m,o:px})}};
  d.eq.forEach(e=>add(e,1,(e.des||eqDes(e))+(typeof plEqDmg==='function'&&plEqDmg(e)?' (défectueux)':''),e.code,'e:'+norm(e.code||e.tfr||'')));
  d.g.L.forEach(l=>{if(l.kind==='rigC')return;
   if(isClip(l)){const A=ptOf(d,l.a),B=ptOf(d,l.b),r=A&&B&&redOf({dn:A.dn,pn:A.pn,f:A.f!=='Autre'?A.f:B.f},B);if(r){l.rd=l.rd||{a:{},b:{}};gadd(l.rd.a,r.t,l.rd.a.ref)}return}
@@ -1477,15 +1477,19 @@ function lieuDL(){let dl=document.getElementById('dl-lieux');if(!dl){dl=document
  try{rows.forEach(a=>{const d=a.docs;if(!d||typeof d!=='object')return;const ad=v=>{v=String(v||'').trim();if(v)S.add(v)};(d.eq||[]).forEach(e=>ad(e.lieu));(d.x||[]).forEach(x=>ad(x.lieu));if(d.g){(d.g.L||[]).forEach(l=>ad(l.lieu));Object.values(d.g.n||{}).forEach(n=>ad(n.lieu))}Object.values(d.pla||{}).forEach(o=>o&&ad(o.lieu))})}catch(e){}
  dl.innerHTML=[...S].map(v=>`<option value="${esc(v)}">`).join('')}
 const DEFLIEU='Lavardac';
+/* 24/12/2026 : lieu par défaut des flexibles, accessoires et équipements libres = lieu de l'équipement principal (la chaudière), sinon Lavardac */
+function lieuMain(a){const E=(a&&a.docs&&a.docs.eq)||[];const rk=e=>{let t=null;try{t=eqTy(e.type)}catch(_){}return[(t&&t[0]===1)||/chaudi/i.test(e.tfr||'')?0:1,typeof plMainRk==='function'?plMainRk(e.code):9]};
+ return E.map((e,i)=>({e,r:[...rk(e),i]})).sort((x,y)=>x.r[0]-y.r[0]||x.r[1]-y.r[1]||x.r[2]-y.r[2]).map(x=>x.e)[0]||null}
+function dfl(a){const e=lieuMain(a||cur);return(e&&String(e.lieu||'').trim())||DEFLIEU}
 /* lieu d'enlèvement : liste (Lavardac par défaut) + « Fournisseur / autre… » qui ouvre un champ libre */
-const lieuIn=(attr,v,ro)=>{v=String(v||'');const cu=!!v&&!LIEUX.includes(v);return`<span class="lieuw"><select ${attr} data-lsel="1" aria-label="Lieu d’enlèvement" ${ro||''}>${LIEUX.map(o=>`<option ${o===(v||DEFLIEU)?'selected':''}>${esc(o)}</option>`).join('')}<option value="__autre" ${cu?'selected':''}>Fournisseur / autre…</option></select>${cu?`<input ${attr} list="dl-lieux" value="${esc(v)}" placeholder="Nom du fournisseur" aria-label="Lieu d’enlèvement (fournisseur)" ${ro||''}>`:''}</span>`};
+const lieuIn=(attr,v,ro)=>{v=String(v||'');const cu=!!v&&!LIEUX.includes(v),df=v||dfl(cur),xt=!cu&&!LIEUX.includes(df);return`<span class="lieuw"><select ${attr} data-lsel="1" aria-label="Lieu d’enlèvement" ${ro||''}>${xt?`<option value="${esc(df)}" selected>${esc(df)}</option>`:''}${LIEUX.map(o=>`<option ${o===df?'selected':''}>${esc(o)}</option>`).join('')}<option value="__autre" ${cu?'selected':''}>Fournisseur / autre…</option></select>${cu?`<input ${attr} list="dl-lieux" value="${esc(v)}" placeholder="Nom du fournisseur" aria-label="Lieu d’enlèvement (fournisseur)" ${ro||''}>`:''}</span>`};
 document.addEventListener('input',e=>{const s=e.target;if(s.matches&&s.matches('select[data-lsel]')&&s.value==='__autre')e.stopImmediatePropagation()},true);
 document.addEventListener('change',e=>{const s=e.target;if(!s.matches||!s.matches('select[data-lsel]')||s.value!=='__autre')return;e.stopImmediatePropagation();const w=s.parentNode;let i=w.querySelector('input');
  if(!i){i=document.createElement('input');[...s.attributes].forEach(a=>{if(/^data-/.test(a.name)&&a.name!=='data-lsel')i.setAttribute(a.name,a.value)});i.setAttribute('list','dl-lieux');i.placeholder='Nom du fournisseur';i.setAttribute('aria-label','Lieu d’enlèvement (fournisseur)');w.appendChild(i)}i.focus()},true);
 const FLN=()=>FL.map(f=>f.n),opt=(arr,v,ph)=>(ph!==undefined?`<option value="">${ph}</option>`:'')+arr.map(x=>{const[k,l]=Array.isArray(x)?x:[x,x];return`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`}).join('');
 const ifRow=(A,i,j,ro)=>`<div class="gr ifr" style="grid-template-columns:38px 1.6fr 1.1fr .8fr .8fr 30px"><input ${A(j,'l')} value="${esc(i.l)}" aria-label="Repère" ${ro}><input ${A(j,'n')} value="${esc(i.n)}" placeholder="Libellé" aria-label="Libellé" ${ro}><select ${A(j,'f')} aria-label="Fluide" ${ro}>${opt(FLN(),i.f)}</select><input ${A(j,'dn')} value="${esc(i.dn)}" placeholder="${ro?'':'DN150'}" aria-label="DN" ${ro}><input ${A(j,'pn')} value="${esc(i.pn)}" placeholder="${ro?'':'PN40'}" aria-label="PN" ${ro}>${ro?'':`<button class="btn" data-ga="rmif" data-j="${j}" aria-label="Supprimer l’interface">✕</button>`}</div>`;
-function eqCard(e,k){const ro=CAN()?'':'disabled',pl=!!(e.lib&&e.pl&&window.PLON),roi=pl?'disabled':ro;return `<div class="uc" style="--c:#${eqFill(e.type)}"><div class="gr" style="grid-template-columns:1fr 170px 30px;align-items:center"><div><b>${esc(e.code||'Équipement libre')}</b> · ${esc(e.tfr||'')} ${esc(e.modele||'')} ${pl?'<span class="pill b">RentPlanner</span>':e.lib?'<span class="pill b">bibliothèque</span>':''}</div>${lieuIn(`data-ge="${k}.lieu"`,e.lieu,ro)}${e.plp?'<span title="Asset du projet RentPlanner : à retirer dans RentPlanner" style="text-align:center">🔒</span>':`<button class="btn" data-ga="rmeq" data-k="${k}" aria-label="Retirer l’équipement">✕</button>`}</div>
- ${e.lib?'':`<div class="gr" style="grid-template-columns:1fr 1.4fr 1fr"><label>Code / n° (TF…)<input data-ge="${k}.code" value="${esc(e.code)}"></label><label>Type<select data-ge="${k}.type">${opt(BTYPES.map(t=>[t[0],t[1]]),e.type)}</select></label><label>Modèle<input data-ge="${k}.modele" value="${esc(e.modele)}"></label></div>`}
+function eqCard(e,k){const ro=CAN()?'':'disabled',pl=!!(e.lib&&e.pl&&window.PLON),roi=pl?'disabled':ro;return `<div class="uc" style="--c:#${eqFill(e.type)}"><div class="gr" style="grid-template-columns:1fr 170px 30px;align-items:center"><div><b>${esc(e.code||'Équipement libre')}</b> · ${esc(e.tfr||'')} ${esc(e.modele||'')} ${pl?'<span class="pill b">RentPlanner</span>':e.lib?'<span class="pill b">bibliothèque</span>':''}</div>${e.plp&&e.lpl&&e.lieu?`<span class="pill b" style="justify-self:start" title="Emplacement de l’asset repris de RentPlanner : il se modifie dans RentPlanner">📍 ${esc(e.lieu)}</span>`:lieuIn(`data-ge="${k}.lieu"`,e.lieu,ro)}${e.plp?'<span title="Asset du projet RentPlanner : à retirer dans RentPlanner" style="text-align:center">🔒</span>':`<button class="btn" data-ga="rmeq" data-k="${k}" aria-label="Retirer l’équipement">✕</button>`}</div>
+ ${lieuMain(cur)===e?`<p class="sub" style="margin:2px 0 4px">Lieu par défaut des flexibles, accessoires et équipements libres : <b>${esc(dfl(cur))}</b> (modifiable sur chacun)</p>`:''}${e.lib?'':`<div class="gr" style="grid-template-columns:1fr 1.4fr 1fr"><label>Code / n° (TF…)<input data-ge="${k}.code" value="${esc(e.code)}"></label><label>Type<select data-ge="${k}.type">${opt(BTYPES.map(t=>[t[0],t[1]]),e.type)}</select></label><label>Modèle<input data-ge="${k}.modele" value="${esc(e.modele)}"></label></div>`}
  <div class="sub" style="margin:6px 0 2px">Interfaces (repère, libellé, fluide, DN, PN)</div><div data-eqk="${k}">${(e.ifs||[]).map((i,j)=>{const h=(e.hif||[]).includes(i.id);return`<div class="ifw${h?' ifh':''}">${ifRow((jj,f)=>`data-gi="${k}.${jj}.${f}"`,i,j,roi)}${ro?(h?'<span class="sub">masquée</span>':''):`<button class="btn sm" data-ga="hif" data-k="${k}" data-i="${esc(i.id)}" title="${h?'Afficher de nouveau cette interface sur l’implantation':'Masquer cette interface sur l’implantation de cette location (ex. fioul d’une chaudière au gaz)'}">${h?'👁 Afficher':'🚫 Masquer'}</button>`}</div>`}).join('')||(pl?'<p class="sub" style="color:var(--wa)">Aucune interface renseignée dans RentPlanner pour cet asset (Asset → Connection points).</p>':'<p class="sub">Aucune interface.</p>')}</div>
  ${!ro&&ifsV(e).some(isFod)?`<div style="margin-top:4px"><button class="btn sm" data-ga="hfod" data-k="${k}" title="Masque le départ et le retour fioul de cet équipement sur l’implantation de cette location">⛽ Chaudière au gaz : masquer les interfaces fioul</button></div>`:''}${(e.hif||[]).length?`<p class="sub" style="margin:4px 0 0">${e.hif.length} interface${e.hif.length>1?'s':''} masquée${e.hif.length>1?'s':''} sur l’implantation de cette location (elles restent dans ${pl?'RentPlanner':e.lib?'la bibliothèque':'la fiche'}).</p>`:''}
  ${ro||pl?'':`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn" data-ga="addif" data-k="${k}">+ Interface</button>${e.lib?'':`<button class="btn" data-ga="tobib" data-k="${k}">Enregistrer dans la bibliothèque</button>`}</div>`}
@@ -1508,7 +1512,7 @@ function bibDL(){const el=$('#dl-bib');if(el)el.innerHTML=[...BIB.values()].map(
 function syncBibFrom(e){if(!e.lib||!CAN())return;const b=BIB.get(e.code);if(!b)return;b.ifs=(e.ifs||[]).filter(i=>!i.loc).map(({id,l,n,f,dn,pn})=>({id,l,n,f,dn,pn}));bibSoon(e.code)}
 function gSet(t){if(!cur||!CAN())return false;const d=iniG(cur),v=t.value;
  if(t.dataset.g){d[t.dataset.g]=v;return true}
- if(t.dataset.ge){const[k,f]=t.dataset.ge.split('.'),e=d.eq[+k];if(!e)return false;e[f]=v;if(f==='type'){e.tfr=tfrOf(v);if(!(e.ifs||[]).length)e.ifs=tplIfs(v);return 'r'}return f==='code'?'r':true}
+ if(t.dataset.ge){const[k,f]=t.dataset.ge.split('.'),e=d.eq[+k];if(!e)return false;if(f==='lieu'&&e.plp&&e.lpl)return false;e[f]=v;if(f==='lieu')return'r';if(f==='type'){e.tfr=tfrOf(v);if(!(e.ifs||[]).length)e.ifs=tplIfs(v);return 'r'}return f==='code'?'r':true}
  if(t.dataset.gi){const[k,j,f]=t.dataset.gi.split('.'),e=d.eq[+k],i=e&&e.ifs[+j];if(!i)return false;i[f]=v;if(f==='n'&&(!i.f||i.f==='Autre'))i.f=guessF(v);syncBibFrom(e);return true}
  if(t.dataset.gc){const[k,f]=t.dataset.gc.split('.'),c=d.cli[+k];if(!c)return false;c[f]=v;if(f==='lib'&&!c.f)c.f=guessF(v);return true}return false}
 $('#da').addEventListener('change',e=>{const t=e.target;if(!(t.dataset.g||t.dataset.ge||t.dataset.gi||t.dataset.gc))return;const r=gSet(t);if(!r)return;save();if(r==='r')docRenderG();else docPrevG()});
@@ -1928,7 +1932,7 @@ const plNorm=s=>{const t=String(s||''),m=t.match(/^\s*loc\s*-?\s*0*(\d{3,})/i);r
 const plIsPh=s=>/X{4,}/i.test(String(s||''))||/^\s*loc\s*-?\s*0{3,}\d{0,2}\s*$/i.test(String(s||''));/* 22/12 : LOC00001, LOC00002… aussi */
 const plLab=s=>{const k=plNorm(s);return k?'LOC'+k.slice(3).padStart(5,'0'):''};
 const plSlug=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-const plLieu=s=>{const n=norm(s||'');return LIEUX.find(l=>n.startsWith(norm(l).slice(0,3)))||''};
+const plLieu=s=>{const n=norm(s||'').trim();return LIEUX.find(l=>n.startsWith(norm(l)))||''};
 const plD=s=>s?frL(String(s).slice(0,10)):'—',plDs=s=>s?fr(String(s).slice(0,10)):'—';
 function plIfs(as){const c=as&&as.connections&&typeof as.connections==='object'?as.connections:{},o=PL.ifo,ix=n=>{const i=o.indexOf(n);return i<0?999:i};
  return Object.keys(c).filter(n=>String(c[n]||'').trim()).sort((x,y)=>ix(x)-ix(y)).map((n,i)=>{const v=String(c[n]).trim(),m=PLIF[n]||[n,guessF(n)],dn=(v.match(/DN\s*\d+/i)||[''])[0].replace(/\s+/,'').toUpperCase(),pn=(v.match(/PN\s*\d+/i)||[''])[0].replace(/\s+/,'').toUpperCase();
@@ -1972,8 +1976,14 @@ async function plSync(manual){if(!window.CLOUD||!SESS)return null;let r,j={};
 async function plBoot(){clearInterval(plPT);if(!window.CLOUD)return;plPT=setInterval(plPoll,15000);
  const old=!PL.st||!PL.st.last_sync||Date.now()-Date.parse(PL.st.last_sync)>15*60e3;if(PL.err!=='absent'&&old&&CAN())plSync(false)}
 /* --- équipements de la location = assets du projet RentPlanner --- */
+/* emplacement de l'asset d'après RentPlanner : lieu d'où il part pour cette location (24/12/2026) */
+function plLoc(x,p){const as=x.as,mp=v=>{v=String(v||'').trim();return v?plLieu(v)||v:''},cl=String(as.cur_loc||'').trim();
+ if(x.transfer_from_prev&&!x.delivery_confirmed&&cl&&norm(cl)!==norm(p.site||''))return mp(cl);          /* transfert direct depuis une autre location */
+ return mp(as.location)||plLieu(cl)}
+/* le lieu suit RentPlanner jusqu'à la livraison confirmée ; ensuite il est figé (l'asset est chez le client, il rentrera peut-être ailleurs) */
+function plEqLieu(e,x,p){const v=plLoc(x,p);if(v&&!(x.delivery_confirmed&&e.lieu)){e.lieu=v;e.lpl=1}else if(v&&e.lieu===v)e.lpl=1;else if(!v&&!x.delivery_confirmed)delete e.lpl}
 function plEq(a,d){const p=plProj(a);if(!p)return;const R=plRows(p).filter(x=>!PLX.has(x.as.type)&&!(x.workshop_return||x.transfer_to_next)),codes=new Set(R.map(x=>x.as.name));
- R.forEach(x=>{const b=BIB.get(x.as.name);if(!b)return;let e=d.eq.find(e=>e.code===x.as.name);if(!e){e={...fromBib(b),id:'pa-'+x.as.id};d.eq.push(e)}e.plp=true;e.lib=true});
+ R.forEach(x=>{const b=BIB.get(x.as.name);if(!b)return;let e=d.eq.find(e=>e.code===x.as.name);if(!e){e={...fromBib(b),id:'pa-'+x.as.id};d.eq.push(e)}e.plp=true;e.lib=true;plEqLieu(e,x,p)});
  d.eq=d.eq.filter(e=>!e.plp||codes.has(e.code));
  /* liée à RentPlanner : on retire les équipements créés en plus (n° d'équipement absent du projet, chaudière « libre » créée depuis la fiche) */
  if(R.some(x=>d.eq.some(e=>e.plp&&e.code===x.as.name))){const hasB=d.eq.some(e=>e.plp&&/chaudi/i.test(e.tfr||''));d.eq=d.eq.filter(e=>e.plp||(e.code?codes.has(e.code):!(hasB&&/chaudi/i.test(e.tfr||''))))}}
@@ -2084,8 +2094,9 @@ function plQty(d,v,s){const k=v.was||'',g=d.g||{},P=plPla(d);let o=null,isL=fals
 const plReedDone=d=>!d.reed||(d.gen||[]).some(g=>String(g.d||'')>d.reed.d);
 function plEqDmg(e){return!!(e&&e.pl&&plDmgId(e.pl))}
 function plRefs(d,k){const P=plPla(d);plSweep(d);return Object.keys(P).filter(id=>P[id]&&P[id].k===k&&!plDmgId(id)).map(id=>{const as=PL.A.get(id);return as?as.name:P[id].n}).filter(Boolean)}
-function plXItems(d){const P=plPla(d);plSweep(d);const out=Object.keys(P).filter(id=>P[id]&&(P[id].k==='x'||P[id].k==='u')&&!plDmgId(id)).map(id=>{const as=PL.A.get(id),o=P[id];if(as){o.n=as.name;o.t=plDesig(as);if(o.lieu===undefined)o.lieu=plLieu(as.location)}return{o,t:(o.t||o.n)+(o.k==='u'?' (non utilisé)':''),ref:o.n}});
- const p=cur&&plProj(cur);if(p)plRows(p).filter(x=>PLX.has(x.as.type)&&plDmg(x)&&!(x.workshop_return||x.transfer_to_next)).forEach(x=>{const o=P[x.as.id]=P[x.as.id]&&P[x.as.id].k==='d'?P[x.as.id]:{k:'d',n:x.as.name,t:plDesig(x.as),lieu:plLieu(x.as.location)};if(o.lieu===undefined)o.lieu=plLieu(x.as.location);out.push({o,t:plDesig(x.as)+' (défectueux)',ref:x.as.name})});return out}
+const plLm=(o,as)=>{if(!o.lm&&o.lieu&&o.lieu===plLieu(as.location))delete o.lieu};
+function plXItems(d){const P=plPla(d);plSweep(d);const out=Object.keys(P).filter(id=>P[id]&&(P[id].k==='x'||P[id].k==='u')&&!plDmgId(id)).map(id=>{const as=PL.A.get(id),o=P[id];if(as){o.n=as.name;o.t=plDesig(as);plLm(o,as)}return{o,t:(o.t||o.n)+(o.k==='u'?' (non utilisé)':''),ref:o.n}});
+ const p=cur&&plProj(cur);if(p)plRows(p).filter(x=>PLX.has(x.as.type)&&plDmg(x)&&!(x.workshop_return||x.transfer_to_next)).forEach(x=>{const o=P[x.as.id]=P[x.as.id]&&P[x.as.id].k==='d'?P[x.as.id]:{k:'d',n:x.as.name,t:plDesig(x.as)};plLm(o,x.as);out.push({o,t:plDesig(x.as)+' (défectueux)',ref:x.as.name})});return out}
 function plEnd(d,e){const n=d.g.n[e.n];if(!n)return'?';return n.k==='eq'?((d.eq.find(x=>x.id===e.n)||{}).code||'équipement'):n.k==='cli'?'client '+((d.cli.find(c=>c.id===e.n)||{}).lib||''):fitDef(n).n.toLowerCase()}
 function plTargets(d){const T=[];d.g.L.forEach(l=>{if(isClip(l)||l.kind==='rigC')return;const q=parseInt(l.q)||1;T.push({k:'l:'+l.id,lb:`${lnkT(l)} · ${plEnd(d,l.a)} → ${plEnd(d,l.b)}${q>1?` (×${q})`:''}`,cap:q,ln:l})});
  Object.keys(d.g.n).forEach(id=>{const n=d.g.n[id];if(n.k==='fit')T.push({k:'n:'+id,lb:fitDes(d,id),cap:1,n,id})});return T}
@@ -2107,11 +2118,11 @@ function plDocH(a,d){if(!PL.on)return'';const p=plProj(a);if(!p)return'';const R
   if(v==='d')return`<div class="gr plr">${head}<div><span class="pill" style="--c:var(--er)">Défectueux</span> <span class="sub">désassocié de l’implantation, noté « défectueux » dans la nomenclature${dt?` · ${esc(dt)}`:''}</span>${lieu}</div></div>`;
   return`<div class="gr plr">${head}<select data-pla="${esc(x.as.id)}" aria-label="Élément de l’implantation pour ${esc(x.as.name)}" ${ro}><option value="">— Pas encore associé —</option>${T.map(t=>`<option value="${esc(t.k)}" ${t.k===v?'selected':''}>${esc(t.lb)}</option>`).join('')}<option value="x" ${v==='x'?'selected':''}>Ligne à part dans la nomenclature</option><option value="u" ${v==='u'?'selected':''}>Non utilisé (spare sur place)</option></select>${lieu}</div>`}).join('')}`}
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-pla]');if(!s||!cur||!CAN())return;const d=iniG(cur),P=plPla(d),id=s.dataset.pla,as=PL.A.get(id);
- if(!s.value)delete P[id];else P[id]={k:s.value,n:as?as.name:id,t:as?plDesig(as):'',...((s.value==='x'||s.value==='u')&&as?{lieu:plLieu(as.location)}:{})};save();docRenderG()});
+ if(!s.value)delete P[id];else P[id]={k:s.value,n:as?as.name:id,t:as?plDesig(as):'',...{}};save();docRenderG()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-plauto]');if(!b||!cur||!CAN())return;const d=iniG(cur),n=plAuto(cur,d);save();docRenderG();
  const p=plProj(cur),R=p?plRows(p).filter(x=>PLX.has(x.as.type)):[],r=R.filter(x=>!plPla(d)[x.as.id]).length;toast(n?`${n} associé${n>1?'s':''} automatiquement${r?` · ${r} à associer à la main`:''}.`:`Aucune correspondance trouvée (fluide + DN)${r?` · ${r} à associer à la main`:''}.`)});
 
-document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-plieu]');if(!s||!cur||!CAN())return;const d=iniG(cur),P=plPla(d),o=P[s.dataset.plieu];if(!o)return;o.lieu=s.value.trim();save();lieuDL()});
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-plieu]');if(!s||!cur||!CAN())return;const d=iniG(cur),P=plPla(d),o=P[s.dataset.plieu];if(!o)return;o.lieu=s.value.trim();o.lm=1;save();lieuDL()});
 
 /* --- raccords en pouces (ex. 2", 1"1/2, R 1/2") : réduction ou adaptation taraudée pouce / DN --- */
 const INCHDN=[[.25,8],[.375,10],[.5,15],[.75,20],[1,25],[1.25,32],[1.5,40],[2,50],[2.5,65],[3,80],[4,100],[5,125],[6,150],[8,200]];
@@ -2156,8 +2167,8 @@ function svEv(n){if(!n||n.t!=='soupape')return'';const v=String(n.dn2||'').trim(
 function svDes(d,id,n,A){const ev=svEv(n);if(!ev)return'';const di=dnN(A&&A.dn);return`Soupape ${flab(n.f||(A&&A.f)||'Vapeur')}${di?' DN'+di+'/'+dnN(ev):' évent '+ev}`.replace(/\s+/g,' ').trim()}
 /* nomenclature : une ligne « Évent soupape … DNxx » par taille d'évent et lieu ; accessoire à part entière, avec son propre lieu d'enlèvement (n.evl) */
 {const lg1=linesG;linesG=function(a){const L=lg1.apply(this,arguments);try{const d=iniG(a),G=new Map();for(const id in d.g.n){const n=d.g.n[id];if(n.k!=='fit'||n.t!=='soupape')continue;const ev=svEv(n);if(!ev)continue;
-  const A=fitPD(d,id,'A'),t=cap(`Évent soupape ${flab(n.f||A.f||'Vapeur')} ${ev}`.replace(/\s+/g,' ').trim()),lieu=n.evl||DEFLIEU,k=norm(t)+'|'+lieu;
-  if(G.has(k))G.get(k).q++;else{const o={get lieu(){return n.evl||DEFLIEU},set lieu(v){n.evl=v}};const l={o,q:1,t,ref:'',lieu,key:'h:'+norm(t)};G.set(k,l);L.push(l)}}}catch(e){console.error(e)}return L};if(lines===lg1)lines=linesG}
+  const A=fitPD(d,id,'A'),t=cap(`Évent soupape ${flab(n.f||A.f||'Vapeur')} ${ev}`.replace(/\s+/g,' ').trim()),lieu=n.evl||dfl(a),k=norm(t)+'|'+lieu;
+  if(G.has(k))G.get(k).q++;else{const o={get lieu(){return n.evl||dfl(a)},set lieu(v){n.evl=v}};const l={o,q:1,t,ref:'',lieu,key:'h:'+norm(t)};G.set(k,l);L.push(l)}}}catch(e){console.error(e)}return L};if(lines===lg1)lines=linesG}
 /* implantation : tuyau d'évent qui part du haut de la soupape, avec son DN */
 {const bp0=buildPage;buildPage=function(a,d,pg,E){const R=bp0.apply(this,arguments);try{const N=d.g.n;for(const id in N){const n=N[id];if(n.k!=='fit'||n.t!=='soupape'||n.pg!==pg)continue;const ev=svEv(n);if(!ev)continue;
   /* petit tuyau noir en forme de corne : tige verticale, coude à 90°, pavillon évasé */
@@ -2574,7 +2585,7 @@ function ecMat(a){const X=echL(a);a.lig=a.lig||{};X.L.forEach(x=>{if(x.orph&&a.l
  const T=ecLastTick(a.lig);X.LL.forEach(l=>{if(!l._s0||!(l.u&&+l.dur>0))return;const pre=l.id+':L';Object.keys(a.lig).forEach(k=>{if(!k.startsWith(pre))return;const n=+k.slice(pre.length),st=a.lig[k];if(!(n>0)||!st||st.s)return;
   const s0=stepE(l._s0,l,n-1);if(ecStOk(st,{s:s0},T))st.s=s0;else{(a.ligOld=a.ligOld||{})[k+'@?']=st;delete a.lig[k]}})})}
 /* une coche retirée garde sa date d'origine (eAt0) : en recochant, on peut la reprendre au lieu d'enregistrer aujourd'hui */
-const RP_VER='23/12/2026 16h30';
+const RP_VER='24/12/2026 11h30';
 const ecNowMo=()=>ecMo(new Date().toISOString());
 function ecTick(k,kind,on,a0,opt){const a=a0||cur;ecMat(a);const X=echL(a),x=X.L.find(y=>y.k===k);if(!x)return;const s=a.lig[k],now=new Date().toISOString(),who=ecWho();
  let keep=opt&&opt.keep;if(on&&!s.e&&s.eAt0&&opt==null&&ecMo(s.eAt0)===ecMo(now))keep=true;const k0=keep&&s.eAt0?s.eAt0:'';
